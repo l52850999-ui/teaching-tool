@@ -4,6 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>教學小工具</title>
+  <meta name="theme-color" content="#ffffff" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
   <style>
     :root {
       --bg: #ffffff;
@@ -297,6 +300,14 @@
       overflow: auto !important;
     }
 
+
+    .fullscreen-target.is-pseudo-fullscreen #fullscreenPickerBtn,
+    .fullscreen-target:fullscreen #fullscreenPickerBtn,
+    .fullscreen-target.is-pseudo-fullscreen #fullscreenTimerBtn,
+    .fullscreen-target:fullscreen #fullscreenTimerBtn {
+      display: none !important;
+    }
+
     .fullscreen-target.is-pseudo-fullscreen .fullscreen-exit-btn,
     .fullscreen-target:fullscreen .fullscreen-exit-btn {
       display: inline-flex;
@@ -385,6 +396,30 @@
     .timer-stage.is-pseudo-fullscreen .picker-status-text,
     .timer-stage:fullscreen .picker-status-text {
       font-size: clamp(1.125rem, 3vmin, 2rem);
+    }
+
+
+    /* 計時器全螢幕觸控加減時間按鈕（僅於全螢幕倒數模式顯示） */
+    .timer-fs-adjust-row {
+      display: none;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: clamp(8px, 1.8vmin, 14px);
+      max-width: min(92vw, 860px);
+    }
+
+    .timer-stage.is-pseudo-fullscreen:not(.is-stopwatch-mode) .timer-fs-adjust-row,
+    .timer-stage:fullscreen:not(.is-stopwatch-mode) .timer-fs-adjust-row {
+      display: flex;
+    }
+
+    .timer-fs-adjust-btn {
+      min-width: clamp(72px, 12vmin, 118px);
+      padding: clamp(9px, 1.6vmin, 14px) clamp(12px, 2vmin, 20px);
+      font-size: clamp(0.95rem, 2.2vmin, 1.35rem);
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      touch-action: manipulation;
     }
 
     /* 公告跑馬燈全螢幕放大 */
@@ -1379,6 +1414,14 @@
             <div id="timerProgressFill" class="timer-progress-fill"></div>
           </div>
           <div id="timerHintText" class="picker-status-text">準備就緒</div>
+          <div class="timer-fs-adjust-row" aria-label="快速加減時間">
+            <button type="button" class="btn timer-fs-adjust-btn" data-delta="-300">−5 分</button>
+            <button type="button" class="btn timer-fs-adjust-btn" data-delta="-60">−1 分</button>
+            <button type="button" class="btn timer-fs-adjust-btn" data-delta="-10">−10 秒</button>
+            <button type="button" class="btn timer-fs-adjust-btn" data-delta="10">+10 秒</button>
+            <button type="button" class="btn timer-fs-adjust-btn" data-delta="60">+1 分</button>
+            <button type="button" class="btn timer-fs-adjust-btn" data-delta="300">+5 分</button>
+          </div>
           <div class="control-row">
             <button type="button" id="timerStartPauseBtn" class="btn btn-lg btn-primary">開始</button>
             <button type="button" id="timerResetBtn" class="btn">重置</button>
@@ -2023,6 +2066,7 @@
         document.getElementById('modeCountdownBtn').classList.add('is-active');
         document.getElementById('modeStopwatchBtn').classList.remove('is-active');
         document.getElementById('timerCountdownConfig').style.display = 'flex';
+        document.getElementById('timerStage').classList.remove('is-stopwatch-mode');
         renderTimerUI();
       });
 
@@ -2032,6 +2076,7 @@
         document.getElementById('modeStopwatchBtn').classList.add('is-active');
         document.getElementById('modeCountdownBtn').classList.remove('is-active');
         document.getElementById('timerCountdownConfig').style.display = 'none';
+        document.getElementById('timerStage').classList.add('is-stopwatch-mode');
         renderTimerUI();
       });
 
@@ -2046,6 +2091,25 @@
         const s = Math.max(0, Math.min(59, parseInt(document.getElementById('customSecInput').value, 10) || 0));
         const total = m * 60 + s;
         if (total > 0) setCountdownSeconds(total);
+      });
+
+
+      document.querySelectorAll('.timer-fs-adjust-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          if (timerMode !== 'countdown') return;
+          const delta = parseInt(btn.dataset.delta, 10) || 0;
+          const maxSec = 180 * 60;
+          const nextSec = Math.max(0, Math.min(maxSec, remainingSeconds + delta));
+          remainingSeconds = nextSec;
+          if (!timerInterval) {
+            totalSeconds = Math.max(1, nextSec);
+            document.getElementById('customMinInput').value = Math.floor(totalSeconds / 60);
+            document.getElementById('customSecInput').value = totalSeconds % 60;
+          } else if (nextSec > totalSeconds) {
+            totalSeconds = nextSec;
+          }
+          renderTimerUI();
+        });
       });
 
       document.getElementById('timerStartPauseBtn').addEventListener('click', () => {
@@ -2200,6 +2264,21 @@
         switchTab(savedTab);
       }
     })();
+  </script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      let swRefreshing = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (swRefreshing) return;
+        swRefreshing = true;
+        window.location.reload();
+      });
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').then((reg) => {
+          reg.update();
+        }).catch(() => {});
+      });
+    }
   </script>
 </body>
 </html>
