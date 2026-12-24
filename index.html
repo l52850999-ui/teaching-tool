@@ -1068,6 +1068,34 @@
       .deco-br { transform-origin: bottom right; bottom: 44px; right: 8px; }
     }
 
+
+    .picker-ranges-bar {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px dashed var(--line);
+      border-radius: 4px;
+      background: var(--hover-bg);
+    }
+
+    .picker-ranges-bar.is-open {
+      display: flex;
+    }
+
+    .picker-range-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.875rem;
+    }
+
+    .picker-range-item .input-num {
+      width: 58px;
+      padding: 4px 6px;
+    }
+
   </style>
 </head>
 <body>
@@ -1322,6 +1350,13 @@
               </select>
             </div>
             <div class="field-group">
+              <label for="pickerSeatModeSelect" class="field-label">座號</label>
+              <select id="pickerSeatModeSelect" class="select-box">
+                <option value="continuous">連續座號</option>
+                <option value="ranges">分段座號</option>
+              </select>
+            </div>
+            <div id="pickerMaxGroup" class="field-group">
               <label for="pickerMaxInput" class="field-label">人數</label>
               <input type="number" id="pickerMaxInput" class="input-box input-num" min="1" max="100" value="30" />
             </div>
@@ -1335,6 +1370,13 @@
               <span>不重複</span>
             </label>
           </div>
+        </div>
+
+        <div id="pickerRangesBar" class="picker-ranges-bar" aria-label="分段座號設定">
+          <span class="field-label">座號範圍：</span>
+          <div id="pickerRangesList" class="control-row" style="gap: 8px;"></div>
+          <button type="button" id="addPickerRangeBtn" class="btn btn-sm">＋ 新增一段</button>
+          <span id="pickerRangeTotalLabel" class="field-label" style="margin-left: auto; font-weight: 700;">共 23 人</span>
         </div>
 
         <div id="pickerStage" class="picker-stage fullscreen-target">
@@ -1727,9 +1769,109 @@
       // 1. 選號器邏輯 + 3 種情境動畫
       // ========================
       let pickerMax = 30;
+      let pickerSeatMode = 'continuous';
+      let pickerRanges = [{ start: 1, end: 12 }, { start: 21, end: 31 }];
+      let loadedHomeworkClasses = [];
       let drawnHistory = [];
       let excludedSeats = new Set();
       let isRolling = false;
+
+      function sanitizeRanges(ranges) {
+        if (!Array.isArray(ranges)) return [];
+        const list = [];
+        ranges.forEach((r) => {
+          const s = parseInt(r && r.start, 10);
+          const e = parseInt(r && r.end, 10);
+          if (!isNaN(s) && !isNaN(e) && s >= 1 && e >= 1 && s <= 100 && e <= 100) {
+            list.push({ start: Math.min(s, e), end: Math.max(s, e) });
+          }
+        });
+        return list;
+      }
+
+      function getPickerAllSeats() {
+        if (pickerSeatMode === 'ranges') {
+          const set = new Set();
+          sanitizeRanges(pickerRanges).forEach((r) => {
+            for (let n = r.start; n <= r.end; n++) set.add(n);
+          });
+          const sorted = Array.from(set).sort((a, b) => a - b);
+          return sorted;
+        }
+        const list = [];
+        for (let s = 1; s <= pickerMax; s++) list.push(s);
+        return list;
+      }
+
+      function syncPickerSeatModeUI() {
+        const isRanges = pickerSeatMode === 'ranges';
+        document.getElementById('pickerSeatModeSelect').value = pickerSeatMode;
+        document.getElementById('pickerMaxGroup').style.display = isRanges ? 'none' : 'inline-flex';
+        document.getElementById('pickerRangesBar').classList.toggle('is-open', isRanges);
+        if (isRanges) renderPickerRangeRows();
+      }
+
+      function renderPickerRangeRows() {
+        const listEl = document.getElementById('pickerRangesList');
+        listEl.innerHTML = '';
+        pickerRanges.forEach((r, idx) => {
+          const item = document.createElement('div');
+          item.className = 'picker-range-item';
+
+          const startInput = document.createElement('input');
+          startInput.type = 'number';
+          startInput.className = 'input-box input-num';
+          startInput.min = '1';
+          startInput.max = '100';
+          startInput.value = r.start;
+          startInput.addEventListener('change', () => {
+            pickerRanges[idx].start = parseInt(startInput.value, 10) || 1;
+            resetPickerState();
+            updatePickerRangeTotal();
+          });
+
+          const tilde = document.createElement('span');
+          tilde.textContent = '～';
+
+          const endInput = document.createElement('input');
+          endInput.type = 'number';
+          endInput.className = 'input-box input-num';
+          endInput.min = '1';
+          endInput.max = '100';
+          endInput.value = r.end;
+          endInput.addEventListener('change', () => {
+            pickerRanges[idx].end = parseInt(endInput.value, 10) || 1;
+            resetPickerState();
+            updatePickerRangeTotal();
+          });
+
+          item.appendChild(startInput);
+          item.appendChild(tilde);
+          item.appendChild(endInput);
+
+          if (pickerRanges.length > 1) {
+            const rmBtn = document.createElement('button');
+            rmBtn.type = 'button';
+            rmBtn.className = 'btn btn-sm';
+            rmBtn.style.padding = '2px 6px';
+            rmBtn.textContent = '×';
+            rmBtn.addEventListener('click', () => {
+              pickerRanges.splice(idx, 1);
+              renderPickerRangeRows();
+              resetPickerState();
+            });
+            item.appendChild(rmBtn);
+          }
+
+          listEl.appendChild(item);
+        });
+        updatePickerRangeTotal();
+      }
+
+      function updatePickerRangeTotal() {
+        const count = getPickerAllSeats().length;
+        document.getElementById('pickerRangeTotalLabel').textContent = `共 ${count} 人`;
+      }
 
       function getSceneSVG(theme) {
         if (theme === 'garapon') {
@@ -1790,31 +1932,43 @@
         scene.innerHTML = getSceneSVG(theme);
       }
 
+      function applyClassToPicker(cls) {
+        if (!cls) return;
+        if (cls.seatMode === 'ranges' && sanitizeRanges(cls.seatRanges).length > 0) {
+          pickerSeatMode = 'ranges';
+          pickerRanges = sanitizeRanges(cls.seatRanges).map((r) => ({ ...r }));
+        } else {
+          pickerSeatMode = 'continuous';
+          pickerMax = Math.max(1, Math.min(100, parseInt(cls.studentCount, 10) || 30));
+          document.getElementById('pickerMaxInput').value = pickerMax;
+        }
+        syncPickerSeatModeUI();
+      }
+
       function loadClassesForPicker() {
         const raw = safeGetStorage(HW_CLASSES_KEY);
         if (!raw) return;
         try {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.classes) && parsed.classes.length > 0) {
+            loadedHomeworkClasses = parsed.classes;
             const group = document.getElementById('pickerClassGroup');
             const select = document.getElementById('pickerClassSelect');
             group.style.display = 'inline-flex';
             select.innerHTML = '';
             parsed.classes.forEach((cls) => {
               const opt = document.createElement('option');
-              opt.value = String(cls.studentCount || 30);
+              opt.value = cls.id;
               opt.textContent = `${cls.name}（${cls.studentCount || 30}人）`;
               if (cls.id === parsed.activeClassId) {
                 opt.selected = true;
-                pickerMax = Math.max(1, Math.min(100, parseInt(cls.studentCount, 10) || 30));
-                document.getElementById('pickerMaxInput').value = pickerMax;
+                applyClassToPicker(cls);
               }
               select.appendChild(opt);
             });
             select.addEventListener('change', () => {
-              const count = parseInt(select.value, 10) || 30;
-              pickerMax = Math.max(1, Math.min(100, count));
-              document.getElementById('pickerMaxInput').value = pickerMax;
+              const found = loadedHomeworkClasses.find((c) => c.id === select.value);
+              applyClassToPicker(found);
               resetPickerState();
             });
           }
@@ -1826,13 +1980,11 @@
       function getAvailableSeats() {
         const noRepeat = document.getElementById('pickerNoRepeatChk').checked;
         const drawnSet = new Set(drawnHistory);
-        const list = [];
-        for (let s = 1; s <= pickerMax; s++) {
-          if (excludedSeats.has(s)) continue;
-          if (noRepeat && drawnSet.has(s)) continue;
-          list.push(s);
-        }
-        return list;
+        return getPickerAllSeats().filter((s) => {
+          if (excludedSeats.has(s)) return false;
+          if (noRepeat && drawnSet.has(s)) return false;
+          return true;
+        });
       }
 
       function renderPickerPool() {
@@ -1844,7 +1996,8 @@
         drawnCountEl.textContent = String(drawnHistory.length);
         const drawnSet = new Set(drawnHistory);
         const available = getAvailableSeats();
-        statusEl.textContent = `可抽人數：${available.length} / ${pickerMax} 人` + (excludedSeats.size > 0 ? `（已排除 ${excludedSeats.size} 人）` : '');
+        const allSeats = getPickerAllSeats();
+        statusEl.textContent = `可抽人數：${available.length} / ${allSeats.length} 人` + (excludedSeats.size > 0 ? `（已排除 ${excludedSeats.size} 人）` : '');
 
         historyEl.innerHTML = '';
         if (drawnHistory.length === 0) {
@@ -1862,7 +2015,7 @@
         }
 
         poolEl.innerHTML = '';
-        for (let s = 1; s <= pickerMax; s++) {
+        allSeats.forEach((s) => {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'pool-seat-btn' +
@@ -1876,7 +2029,7 @@
             renderPickerPool();
           });
           poolEl.appendChild(btn);
-        }
+        });
       }
 
       function resetPickerState() {
@@ -1904,6 +2057,18 @@
 
       document.getElementById('pickerThemeSelect').addEventListener('change', () => {
         renderAnimScene('');
+      });
+
+      document.getElementById('pickerSeatModeSelect').addEventListener('change', (e) => {
+        pickerSeatMode = e.target.value === 'ranges' ? 'ranges' : 'continuous';
+        syncPickerSeatModeUI();
+        resetPickerState();
+      });
+
+      document.getElementById('addPickerRangeBtn').addEventListener('click', () => {
+        pickerRanges.push({ start: 1, end: 1 });
+        renderPickerRangeRows();
+        resetPickerState();
       });
 
       document.getElementById('pickerMaxInput').addEventListener('change', (e) => {
