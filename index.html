@@ -6,6 +6,7 @@
   <title>教學小工具</title>
   <meta name="theme-color" content="#ffffff" />
   <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="icon" type="image/png" href="./icon-192.png" />
   <link rel="apple-touch-icon" href="./icon-192.png" />
   <style>
     :root {
@@ -54,11 +55,26 @@
     }
 
     .app-shell {
+      position: relative;
+      z-index: 1;
       max-width: 1080px;
       margin: 0 auto;
       display: flex;
       flex-direction: column;
       gap: 16px;
+    }
+
+    .btn:focus-visible,
+    .tool-tab-btn:focus-visible,
+    .input-box:focus-visible,
+    .select-box:focus-visible,
+    .marquee-textarea:focus-visible,
+    .pool-seat-btn:focus-visible,
+    .theme-toggle-btn:focus-visible,
+    .theme-option-btn:focus-visible,
+    .marquee-color-btn:focus-visible {
+      outline: 2px solid var(--line);
+      outline-offset: 2px;
     }
 
     .btn {
@@ -82,12 +98,17 @@
       white-space: nowrap;
     }
 
-    .btn:hover {
+    .btn:hover:not(:disabled) {
       background: var(--btn-hover);
     }
 
-    .btn:active {
+    .btn:active:not(:disabled) {
       transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
     }
 
     .btn-sm {
@@ -237,6 +258,13 @@
       white-space: nowrap;
     }
 
+    .sync-hint {
+      font-size: 0.8125rem;
+      color: var(--muted);
+      line-height: 1.45;
+      margin: -4px 0 0;
+    }
+
     .input-box,
     .select-box {
       border: 1.5px solid var(--line);
@@ -246,7 +274,6 @@
       font-size: 0.9375rem;
       padding: 6px 10px;
       border-radius: 4px;
-      outline: none;
     }
 
     .input-num {
@@ -270,7 +297,11 @@
       cursor: pointer;
     }
 
-    /* 全螢幕投影（同時支援原生全螢幕與跨瀏覽器／手機網頁全螢幕） */
+    /* 全螢幕投影（同時支援原生 Fullscreen API 與行動裝置網頁全螢幕） */
+    body.is-fs-locked {
+      overflow: hidden;
+    }
+
     .fullscreen-target {
       position: relative;
     }
@@ -288,6 +319,7 @@
       inset: 0 !important;
       width: 100vw !important;
       height: 100vh !important;
+      height: 100dvh !important;
       z-index: 10000 !important;
       margin: 0 !important;
       border: none !important;
@@ -298,19 +330,6 @@
       justify-content: center !important;
       align-items: center !important;
       overflow: auto !important;
-    }
-
-
-    .fullscreen-target.is-pseudo-fullscreen #fullscreenPickerBtn,
-    .fullscreen-target:fullscreen #fullscreenPickerBtn,
-    .fullscreen-target.is-pseudo-fullscreen #fullscreenTimerBtn,
-    .fullscreen-target:fullscreen #fullscreenTimerBtn {
-      display: none !important;
-    }
-
-    .fullscreen-target.is-pseudo-fullscreen .fullscreen-exit-btn,
-    .fullscreen-target:fullscreen .fullscreen-exit-btn {
-      display: inline-flex;
     }
 
     .fullscreen-target:fullscreen {
@@ -326,17 +345,22 @@
       border: none;
     }
 
+    .fullscreen-target:is(.is-pseudo-fullscreen, :fullscreen) .fullscreen-enter-btn {
+      display: none !important;
+    }
+
+    .fullscreen-target:is(.is-pseudo-fullscreen, :fullscreen) .fullscreen-exit-btn {
+      display: inline-flex;
+    }
 
     /* 全螢幕投影時，依螢幕載具等比例放大主要工具內容填滿畫面 */
-    .fullscreen-target.is-pseudo-fullscreen .control-row .btn,
-    .fullscreen-target:fullscreen .control-row .btn {
+    .fullscreen-target:is(.is-pseudo-fullscreen, :fullscreen) .control-row .btn {
       padding: 10px 22px;
       font-size: clamp(0.95rem, 2.2vmin, 1.35rem);
     }
 
     /* 選號器全螢幕放大 */
-    .picker-stage.is-pseudo-fullscreen .picker-visual-wrap,
-    .picker-stage:fullscreen .picker-visual-wrap {
+    .picker-stage:is(.is-pseudo-fullscreen, :fullscreen) .picker-visual-wrap {
       flex: 1;
       width: 100%;
       max-width: 1100px;
@@ -345,14 +369,12 @@
       gap: clamp(16px, 3vh, 36px);
     }
 
-    .picker-stage.is-pseudo-fullscreen .anim-scene,
-    .picker-stage:fullscreen .anim-scene {
+    .picker-stage:is(.is-pseudo-fullscreen, :fullscreen) .anim-scene {
       width: clamp(180px, 32vmin, 340px);
       height: clamp(170px, 30vmin, 320px);
     }
 
-    .picker-stage.is-pseudo-fullscreen .picker-number-badge,
-    .picker-stage:fullscreen .picker-number-badge {
+    .picker-stage:is(.is-pseudo-fullscreen, :fullscreen) .picker-number-badge {
       min-width: clamp(136px, 26vmin, 280px);
       height: clamp(136px, 26vmin, 280px);
       font-size: clamp(4.25rem, 15vmin, 10rem);
@@ -360,44 +382,38 @@
       border-radius: 18px;
     }
 
-    .picker-stage.is-pseudo-fullscreen .picker-number-badge.is-omikuji-stick,
-    .picker-stage:fullscreen .picker-number-badge.is-omikuji-stick {
-      min-width: clamp(110px, 20vmin, 220px);
-      height: clamp(170px, 32vmin, 340px);
+    .picker-stage:is(.is-pseudo-fullscreen, :fullscreen) .picker-number-badge.is-omikuji-stick {
+      min-width: clamp(118px, 22vmin, 220px);
+      height: clamp(180px, 34vmin, 340px);
+      font-size: clamp(3rem, 10.5vmin, 6.75rem);
+      border-radius: 8px;
     }
 
-    .picker-stage.is-pseudo-fullscreen .picker-placeholder,
-    .picker-stage:fullscreen .picker-placeholder {
+    .picker-stage:is(.is-pseudo-fullscreen, :fullscreen) .picker-placeholder {
       font-size: clamp(1.25rem, 3.2vmin, 2.25rem);
     }
 
-    .picker-stage.is-pseudo-fullscreen .picker-status-text,
-    .picker-stage:fullscreen .picker-status-text {
+    .picker-stage:is(.is-pseudo-fullscreen, :fullscreen) .picker-status-text {
       font-size: clamp(1rem, 2.4vmin, 1.5rem);
     }
 
     /* 計時器全螢幕放大 */
-    .timer-stage.is-pseudo-fullscreen,
-    .timer-stage:fullscreen {
+    .timer-stage:is(.is-pseudo-fullscreen, :fullscreen) {
       gap: clamp(18px, 3.5vh, 36px);
     }
 
-    .timer-stage.is-pseudo-fullscreen .timer-display,
-    .timer-stage:fullscreen .timer-display {
-      font-size: min(24vw, 36vh);
+    .timer-stage:is(.is-pseudo-fullscreen, :fullscreen) .timer-display {
+      font-size: min(22vw, 36vh);
     }
 
-    .timer-stage.is-pseudo-fullscreen .timer-progress-track,
-    .timer-stage:fullscreen .timer-progress-track {
+    .timer-stage:is(.is-pseudo-fullscreen, :fullscreen) .timer-progress-track {
       max-width: min(86vw, 960px);
       height: clamp(14px, 2.4vh, 24px);
     }
 
-    .timer-stage.is-pseudo-fullscreen .picker-status-text,
-    .timer-stage:fullscreen .picker-status-text {
+    .timer-stage:is(.is-pseudo-fullscreen, :fullscreen) .picker-status-text {
       font-size: clamp(1.125rem, 3vmin, 2rem);
     }
-
 
     /* 計時器全螢幕觸控加減時間按鈕（僅於全螢幕倒數模式顯示） */
     .timer-fs-adjust-row {
@@ -408,8 +424,7 @@
       max-width: min(92vw, 860px);
     }
 
-    .timer-stage.is-pseudo-fullscreen:not(.is-stopwatch-mode) .timer-fs-adjust-row,
-    .timer-stage:fullscreen:not(.is-stopwatch-mode) .timer-fs-adjust-row {
+    .timer-stage:is(.is-pseudo-fullscreen, :fullscreen):not(.is-stopwatch-mode) .timer-fs-adjust-row {
       display: flex;
     }
 
@@ -422,43 +437,36 @@
       touch-action: manipulation;
     }
 
-    /* 公告跑馬燈全螢幕放大 */
-    .marquee-stage.is-pseudo-fullscreen,
-    .marquee-stage:fullscreen {
+    /* 公告跑馬燈全螢幕放大（保留字體大小倍率設定） */
+    .marquee-stage:is(.is-pseudo-fullscreen, :fullscreen) {
       padding: 0 !important;
       justify-content: center;
     }
 
-    .marquee-stage.is-pseudo-fullscreen .marquee-track,
-    .marquee-stage:fullscreen .marquee-track {
-      font-size: clamp(3.25rem, 13vmin, 9.5rem) !important;
+    .marquee-stage:is(.is-pseudo-fullscreen, :fullscreen) .marquee-track {
+      font-size: calc(clamp(3.25rem, 11vmin, 8rem) * var(--marquee-scale, 1));
     }
 
-    .marquee-stage.is-pseudo-fullscreen.is-static .marquee-track,
-    .marquee-stage:fullscreen.is-static .marquee-track {
-      font-size: clamp(2.5rem, 8.5vmin, 6.5rem) !important;
+    .marquee-stage:is(.is-pseudo-fullscreen, :fullscreen).is-static .marquee-track {
+      font-size: calc(clamp(2.25rem, 7.5vmin, 5.5rem) * var(--marquee-scale, 1));
       max-width: 90vw;
       padding: 0 24px;
     }
 
     /* 大時鐘全螢幕放大 */
-    .bigclock-stage.is-pseudo-fullscreen,
-    .bigclock-stage:fullscreen {
+    .bigclock-stage:is(.is-pseudo-fullscreen, :fullscreen) {
       gap: clamp(14px, 3vh, 32px);
     }
 
-    .bigclock-stage.is-pseudo-fullscreen .bigclock-ampm,
-    .bigclock-stage:fullscreen .bigclock-ampm {
+    .bigclock-stage:is(.is-pseudo-fullscreen, :fullscreen) .bigclock-ampm {
       font-size: clamp(1.5rem, 4.5vmin, 3.25rem);
     }
 
-    .bigclock-stage.is-pseudo-fullscreen .bigclock-time,
-    .bigclock-stage:fullscreen .bigclock-time {
+    .bigclock-stage:is(.is-pseudo-fullscreen, :fullscreen) .bigclock-time {
       font-size: min(17.5vw, 34vh);
     }
 
-    .bigclock-stage.is-pseudo-fullscreen .bigclock-date,
-    .bigclock-stage:fullscreen .bigclock-date {
+    .bigclock-stage:is(.is-pseudo-fullscreen, :fullscreen) .bigclock-date {
       font-size: clamp(1.25rem, 4vmin, 2.75rem);
     }
 
@@ -608,13 +616,22 @@
 
     .picker-number-badge.is-omikuji-stick {
       border-radius: 4px;
-      min-width: 72px;
-      height: 122px;
+      min-width: 78px;
+      height: 126px;
+      padding: 10px 12px;
+      flex-direction: column;
+      gap: 4px;
+      line-height: 1;
+      font-size: clamp(2rem, 4.8vw, 3rem);
       background: linear-gradient(180deg, #fef3c7 0%, #fde68a 100%);
       color: #78350f;
       border-color: #92400e;
-      writing-mode: horizontal-tb;
-      position: relative;
+    }
+
+    .omikuji-unit {
+      font-size: 0.42em;
+      font-weight: 700;
+      letter-spacing: 0.05em;
     }
 
     .picker-placeholder {
@@ -688,6 +705,33 @@
       opacity: 0.55;
     }
 
+    .picker-ranges-bar {
+      display: none;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px 12px;
+      border: 1px dashed var(--line);
+      border-radius: 4px;
+      background: var(--hover-bg);
+    }
+
+    .picker-ranges-bar.is-open {
+      display: flex;
+    }
+
+    .picker-range-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.875rem;
+    }
+
+    .picker-range-item .input-num {
+      width: 58px;
+      padding: 4px 6px;
+    }
+
     /* 2. 計時器樣式 */
     .timer-stage {
       border: 1.5px solid var(--line);
@@ -701,7 +745,7 @@
     }
 
     .timer-display {
-      font-size: clamp(4rem, 13vw, 8.5rem);
+      font-size: clamp(3.5rem, 13vw, 8.5rem);
       font-weight: 800;
       line-height: 1;
       letter-spacing: 0.04em;
@@ -748,7 +792,6 @@
       padding: 10px 12px;
       border-radius: 4px;
       resize: vertical;
-      outline: none;
     }
 
     .marquee-color-dots {
@@ -774,6 +817,7 @@
     }
 
     .marquee-stage {
+      --marquee-scale: 1;
       position: relative;
       border: 2px solid var(--line);
       background: var(--surface);
@@ -798,6 +842,7 @@
     .marquee-track {
       display: inline-block;
       white-space: nowrap;
+      font-size: calc(3.5rem * var(--marquee-scale, 1));
       font-weight: 700;
       line-height: 1.3;
       padding-left: 100%;
@@ -849,7 +894,7 @@
     }
 
     .bigclock-time {
-      font-size: clamp(4.25rem, 15vw, 9.5rem);
+      font-size: clamp(3.5rem, 15vw, 9.5rem);
       font-weight: 800;
       line-height: 1;
       letter-spacing: 0.04em;
@@ -861,48 +906,6 @@
       font-size: clamp(1.125rem, 2.5vw, 1.75rem);
       font-weight: 600;
       color: var(--muted);
-    }
-
-    /* 畫面右下角：淺色／深色模式按鈕 */
-    .theme-toggle-btn {
-      position: fixed;
-      right: 20px;
-      bottom: 20px;
-      z-index: 50;
-      background: var(--btn-bg);
-      color: var(--text);
-      border: 1.5px solid var(--line);
-      padding: 8px 14px;
-      font-size: 0.875rem;
-      font-family: inherit;
-      font-weight: 500;
-      border-radius: 4px;
-      cursor: pointer;
-      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.2s ease;
-    }
-
-    .theme-toggle-btn:hover {
-      background: var(--btn-hover);
-    }
-
-    @media (max-width: 720px) {
-      body {
-        padding: 12px 12px 76px;
-      }
-      .card {
-        padding: 14px 12px;
-      }
-      .picker-number-badge {
-        min-width: 84px;
-        height: 84px;
-      }
-      .theme-toggle-btn {
-        right: 12px;
-        bottom: 12px;
-        padding: 7px 12px;
-        font-size: 0.8125rem;
-      }
     }
 
     /* 節慶主題配色（色調柔和、低飽和度，維持閱讀清晰） */
@@ -985,12 +988,6 @@
     .deco-bl { bottom: 6px; left: 10px; }
     .deco-br { bottom: 6px; right: 146px; }
 
-    /* 主內容層級高於背景裝飾 */
-    .app-shell {
-      position: relative;
-      z-index: 1;
-    }
-
     /* 右下角主題切換按鈕與向上展開選單 */
     .theme-switcher-wrap {
       position: fixed;
@@ -1003,8 +1000,22 @@
       gap: 8px;
     }
 
-    .theme-switcher-wrap .theme-toggle-btn {
-      position: static;
+    .theme-toggle-btn {
+      background: var(--btn-bg);
+      color: var(--text);
+      border: 1.5px solid var(--line);
+      padding: 8px 14px;
+      font-size: 0.875rem;
+      font-family: inherit;
+      font-weight: 500;
+      border-radius: 4px;
+      cursor: pointer;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      transition: background-color 0.15s ease, color 0.15s ease, border-color 0.2s ease;
+    }
+
+    .theme-toggle-btn:hover {
+      background: var(--btn-hover);
     }
 
     .theme-popover-menu {
@@ -1053,10 +1064,61 @@
       font-weight: 700;
     }
 
+    /* PWA 新版本溫和提示列（不中斷課堂） */
+    .sw-update-bar {
+      display: none;
+      position: fixed;
+      left: 20px;
+      bottom: 20px;
+      z-index: 60;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      background: var(--surface);
+      color: var(--text);
+      border: 1.5px solid var(--line);
+      border-radius: 4px;
+      font-size: 0.875rem;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
+    }
+
+    .sw-update-bar.is-visible {
+      display: inline-flex;
+    }
+
+    /* 響應式斷點：900px / 720px / 560px */
+    @media (max-width: 900px) {
+      .topbar {
+        gap: 10px;
+      }
+      .card-header {
+        align-items: flex-start;
+      }
+    }
+
     @media (max-width: 720px) {
+      body {
+        padding: 12px 12px 76px;
+      }
+      .card {
+        padding: 14px 12px;
+      }
+      .picker-number-badge {
+        min-width: 84px;
+        height: 84px;
+      }
       .theme-switcher-wrap {
         right: 12px;
         bottom: 12px;
+      }
+      .theme-toggle-btn {
+        padding: 7px 12px;
+        font-size: 0.8125rem;
+      }
+      .sw-update-bar {
+        left: 12px;
+        bottom: 12px;
+        font-size: 0.8125rem;
       }
       .festive-deco {
         opacity: 0.52;
@@ -1068,34 +1130,85 @@
       .deco-br { transform-origin: bottom right; bottom: 44px; right: 8px; }
     }
 
-
-    .picker-ranges-bar {
-      display: none;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 8px;
-      padding: 8px 12px;
-      border: 1px dashed var(--line);
-      border-radius: 4px;
-      background: var(--hover-bg);
+    @media (max-width: 560px) {
+      body {
+        padding: 10px 10px 76px;
+      }
+      .topbar-left,
+      .topbar-right {
+        width: 100%;
+        justify-content: space-between;
+      }
+      .topbar-left > .tool-tabs {
+        width: 100%;
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+      }
+      .topbar-left > .tool-tabs .tool-tab-btn {
+        padding: 7px 4px;
+        font-size: 0.8125rem;
+        text-align: center;
+      }
+      .control-row {
+        gap: 8px;
+      }
+      .field-group {
+        font-size: 0.8125rem;
+      }
+      .input-box,
+      .select-box {
+        font-size: 0.875rem;
+        padding: 5px 8px;
+      }
+      .picker-ranges-bar {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 10px;
+      }
+      #pickerRangesList {
+        width: 100%;
+      }
+      .picker-range-item .input-num {
+        width: 54px;
+        padding: 5px 4px;
+      }
+      #pickerRangeTotalLabel {
+        margin-left: 0 !important;
+      }
+      .pool-seat-btn {
+        width: 34px;
+        height: 32px;
+      }
+      .timer-stage:is(.is-pseudo-fullscreen, :fullscreen):not(.is-stopwatch-mode) .timer-fs-adjust-row {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        width: 100%;
+        max-width: 340px;
+      }
+      .timer-fs-adjust-btn {
+        min-width: 0;
+        padding: 10px 6px;
+        font-size: 0.9375rem;
+      }
+      .sw-update-bar {
+        right: 12px;
+        bottom: 56px;
+        justify-content: space-between;
+      }
     }
 
-    .picker-ranges-bar.is-open {
-      display: flex;
+    @media (prefers-reduced-motion: reduce) {
+      *,
+      *::before,
+      *::after {
+        transition-duration: 0.01ms !important;
+      }
+      .anim-scene.is-animating .garapon-drum,
+      .anim-scene.is-animating .lotto-ball-inner,
+      .anim-scene.is-animating .omikuji-tube {
+        animation: none !important;
+      }
     }
-
-    .picker-range-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
-      font-size: 0.875rem;
-    }
-
-    .picker-range-item .input-num {
-      width: 58px;
-      padding: 4px 6px;
-    }
-
   </style>
 </head>
 <body>
@@ -1319,20 +1432,20 @@
       <div class="topbar-left">
         <h1 class="app-title">教學小工具</h1>
         <div class="tool-tabs" role="tablist" aria-label="教學小工具切換">
-          <button type="button" id="tabPickerBtn" class="tool-tab-btn is-active" role="tab">選號器</button>
-          <button type="button" id="tabTimerBtn" class="tool-tab-btn" role="tab">計時器</button>
-          <button type="button" id="tabMarqueeBtn" class="tool-tab-btn" role="tab">公告跑馬燈</button>
-          <button type="button" id="tabClockBtn" class="tool-tab-btn" role="tab">大時鐘</button>
+          <button type="button" id="tabPickerBtn" class="tool-tab-btn is-active" role="tab" aria-selected="true" aria-controls="panelPicker">選號器</button>
+          <button type="button" id="tabTimerBtn" class="tool-tab-btn" role="tab" aria-selected="false" aria-controls="panelTimer">計時器</button>
+          <button type="button" id="tabMarqueeBtn" class="tool-tab-btn" role="tab" aria-selected="false" aria-controls="panelMarquee">公告跑馬燈</button>
+          <button type="button" id="tabClockBtn" class="tool-tab-btn" role="tab" aria-selected="false" aria-controls="panelClock">大時鐘</button>
         </div>
       </div>
       <div class="topbar-right">
-        <div id="liveClock" class="live-clock" aria-live="polite"></div>
+        <div id="liveClock" class="live-clock"></div>
         <a href="https://l52850999-ui.github.io/homework-tracker/" class="btn btn-sm" title="前往作業繳交快速登記表">作業繳交登記表 ↗</a>
       </div>
     </header>
 
     <!-- 1. 選號器 -->
-    <section id="panelPicker" class="tool-panel is-active" aria-label="課堂選號器">
+    <section id="panelPicker" class="tool-panel is-active" role="tabpanel" aria-labelledby="tabPickerBtn">
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">課堂抽籤選號器</h2>
@@ -1372,6 +1485,8 @@
           </div>
         </div>
 
+        <p id="pickerSyncHint" class="sync-hint" style="display: none;">提示：尚未偵測到「作業繳交登記表」的班級名單（需在同一個瀏覽器且非無痕模式下開啟才可自動帶入）。目前設定會自動記憶於本瀏覽器。</p>
+
         <div id="pickerRangesBar" class="picker-ranges-bar" aria-label="分段座號設定">
           <span class="field-label">座號範圍：</span>
           <div id="pickerRangesList" class="control-row" style="gap: 8px;"></div>
@@ -1391,7 +1506,7 @@
           <div class="control-row">
             <button type="button" id="drawBtn" class="btn btn-lg btn-primary">開始抽籤</button>
             <button type="button" id="resetPickerBtn" class="btn">重置紀錄</button>
-            <button type="button" id="fullscreenPickerBtn" class="btn btn-sm">全螢幕投影</button>
+            <button type="button" id="fullscreenPickerBtn" class="btn btn-sm fullscreen-enter-btn">全螢幕投影</button>
           </div>
         </div>
 
@@ -1407,14 +1522,14 @@
     </section>
 
     <!-- 2. 計時器 -->
-    <section id="panelTimer" class="tool-panel" aria-label="課堂計時器">
+    <section id="panelTimer" class="tool-panel" role="tabpanel" aria-labelledby="tabTimerBtn">
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">課堂計時器</h2>
           <div class="control-row">
-            <div class="tool-tabs" role="tablist" aria-label="計時模式">
-              <button type="button" id="modeCountdownBtn" class="tool-tab-btn is-active">倒數計時</button>
-              <button type="button" id="modeStopwatchBtn" class="tool-tab-btn">正計時</button>
+            <div class="tool-tabs" role="group" aria-label="計時模式">
+              <button type="button" id="modeCountdownBtn" class="tool-tab-btn is-active" aria-pressed="true">倒數計時</button>
+              <button type="button" id="modeStopwatchBtn" class="tool-tab-btn" aria-pressed="false">正計時</button>
             </div>
             <div class="field-group">
               <label for="timerSoundTypeSelect" class="field-label">提醒音效</label>
@@ -1467,14 +1582,14 @@
           <div class="control-row">
             <button type="button" id="timerStartPauseBtn" class="btn btn-lg btn-primary">開始</button>
             <button type="button" id="timerResetBtn" class="btn">重置</button>
-            <button type="button" id="fullscreenTimerBtn" class="btn btn-sm">全螢幕投影</button>
+            <button type="button" id="fullscreenTimerBtn" class="btn btn-sm fullscreen-enter-btn">全螢幕投影</button>
           </div>
         </div>
       </div>
     </section>
 
     <!-- 3. 公告跑馬燈 -->
-    <section id="panelMarquee" class="tool-panel" aria-label="公告跑馬燈">
+    <section id="panelMarquee" class="tool-panel" role="tabpanel" aria-labelledby="tabMarqueeBtn">
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">教室公告跑馬燈</h2>
@@ -1531,14 +1646,14 @@
     </section>
 
     <!-- 4. 大時鐘 -->
-    <section id="panelClock" class="tool-panel" aria-label="教室大時鐘">
+    <section id="panelClock" class="tool-panel" role="tabpanel" aria-labelledby="tabClockBtn">
       <div class="card">
         <div class="card-header">
           <h2 class="card-title">教室大時鐘</h2>
           <div class="control-row">
-            <div class="tool-tabs" role="tablist" aria-label="時制切換">
-              <button type="button" id="clock24Btn" class="tool-tab-btn is-active">24 時制</button>
-              <button type="button" id="clock12Btn" class="tool-tab-btn">12 時制</button>
+            <div class="tool-tabs" role="group" aria-label="時制切換">
+              <button type="button" id="clock24Btn" class="tool-tab-btn is-active" aria-pressed="true">24 時制</button>
+              <button type="button" id="clock12Btn" class="tool-tab-btn" aria-pressed="false">12 時制</button>
             </div>
             <button type="button" id="fullscreenClockBtn" class="btn btn-sm">全螢幕投影</button>
           </div>
@@ -1552,6 +1667,12 @@
         </div>
       </div>
     </section>
+  </div>
+
+  <div id="swUpdateBar" class="sw-update-bar" role="status" aria-live="polite">
+    <span>有新版本可用</span>
+    <button type="button" id="swReloadBtn" class="btn btn-sm btn-primary">立即更新</button>
+    <button type="button" id="swDismissBtn" class="btn btn-sm" aria-label="稍後再更新">×</button>
   </div>
 
   <div class="theme-switcher-wrap" id="themeSwitcherWrap">
@@ -1572,7 +1693,10 @@
       const TOOL_TAB_KEY = 'teacher_classroom_active_tab_v1';
       const MARQUEE_TEXT_KEY = 'teacher_classroom_marquee_text_v1';
       const CLOCK_12H_KEY = 'teacher_classroom_clock_12h_v1';
+      const PREFS_KEY = 'teacher_classroom_prefs_v1';
       const WEEKDAYS_ZH = ['日', '一', '二', '三', '四', '五', '六'];
+
+      const $ = (id) => document.getElementById(id);
 
       function safeGetStorage(key) {
         try {
@@ -1590,6 +1714,46 @@
         }
       }
 
+      function loadPrefs() {
+        try {
+          const parsed = JSON.parse(safeGetStorage(PREFS_KEY) || '{}');
+          return parsed && typeof parsed === 'object' ? parsed : {};
+        } catch (e) {
+          return {};
+        }
+      }
+
+      const prefs = loadPrefs();
+      let marqueeReady = false;
+
+      function savePrefs() {
+        safeSetStorage(PREFS_KEY, JSON.stringify({
+          picker: {
+            theme: $('pickerThemeSelect').value,
+            seatMode: pickerSeatMode,
+            max: pickerMax,
+            ranges: pickerRanges,
+            count: Math.max(1, Math.min(10, parseInt($('pickerCountInput').value, 10) || 1)),
+            noRepeat: $('pickerNoRepeatChk').checked,
+            classId: selectedClassId,
+            excluded: Array.from(excludedSeats)
+          },
+          timer: {
+            soundType: $('timerSoundTypeSelect').value
+          },
+          marquee: {
+            size: $('marqueeSizeSelect').value,
+            speed: $('marqueeSpeedSelect').value,
+            isStatic: $('marqueeStaticChk').checked,
+            isNeon: $('marqueeNeonChk').checked,
+            color: selectedMarqueeColor
+          }
+        }));
+      }
+
+      // ========================
+      // 主題與狀態列配色
+      // ========================
       const THEME_LABELS = {
         light: '淺色',
         dark: '深色',
@@ -1597,34 +1761,46 @@
         newyear: '跨年',
         cny: '農曆新年'
       };
+      const THEME_COLORS = {
+        light: '#ffffff',
+        dark: '#000000',
+        christmas: '#f6faf7',
+        newyear: '#f3f5fa',
+        cny: '#fdf1f0'
+      };
       const ALL_THEME_CLASSES = ['dark', 'theme-christmas', 'theme-newyear', 'theme-cny'];
+      const themeColorMeta = document.querySelector('meta[name="theme-color"]');
+
+      function closeThemeMenu() {
+        const menu = $('themePopoverMenu');
+        const toggleBtn = $('themeToggleBtn');
+        if (menu && menu.classList.contains('is-open')) {
+          menu.classList.remove('is-open');
+          if (toggleBtn) toggleBtn.setAttribute('aria-expanded', 'false');
+        }
+      }
 
       function applyTheme(themeKey) {
         const key = THEME_LABELS[themeKey] ? themeKey : 'light';
         ALL_THEME_CLASSES.forEach((cls) => document.body.classList.remove(cls));
         if (key === 'dark') document.body.classList.add('dark');
-        else if (key === 'christmas') document.body.classList.add('theme-christmas');
-        else if (key === 'newyear') document.body.classList.add('theme-newyear');
-        else if (key === 'cny') document.body.classList.add('theme-cny');
+        else if (key !== 'light') document.body.classList.add(`theme-${key}`);
 
-        const toggleBtn = document.getElementById('themeToggleBtn');
+        if (themeColorMeta) themeColorMeta.setAttribute('content', THEME_COLORS[key]);
+
+        const toggleBtn = $('themeToggleBtn');
         if (toggleBtn) toggleBtn.textContent = `主題：${THEME_LABELS[key]}`;
         document.querySelectorAll('.theme-option-btn').forEach((btn) => {
           btn.classList.toggle('is-active', btn.dataset.theme === key);
         });
         safeSetStorage(THEME_KEY, key);
-        if (typeof syncMarquee === 'function') syncMarquee();
-      }
-
-      function initTheme() {
-        const savedTheme = safeGetStorage(THEME_KEY);
-        applyTheme(THEME_LABELS[savedTheme] ? savedTheme : 'light');
+        if (marqueeReady) syncMarquee();
       }
 
       function setupThemeMenu() {
-        const toggleBtn = document.getElementById('themeToggleBtn');
-        const menu = document.getElementById('themePopoverMenu');
-        const wrap = document.getElementById('themeSwitcherWrap');
+        const toggleBtn = $('themeToggleBtn');
+        const menu = $('themePopoverMenu');
+        const wrap = $('themeSwitcherWrap');
         if (!toggleBtn || !menu || !wrap) return;
 
         toggleBtn.addEventListener('click', (e) => {
@@ -1636,76 +1812,135 @@
         menu.querySelectorAll('.theme-option-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             applyTheme(btn.dataset.theme);
-            menu.classList.remove('is-open');
-            toggleBtn.setAttribute('aria-expanded', 'false');
+            closeThemeMenu();
           });
         });
 
         document.addEventListener('click', (e) => {
           if (menu.classList.contains('is-open') && !wrap.contains(e.target)) {
-            menu.classList.remove('is-open');
-            toggleBtn.setAttribute('aria-expanded', 'false');
+            closeThemeMenu();
           }
         });
       }
 
       setupThemeMenu();
 
-      // 即時時鐘 + 大時鐘更新
+      // ========================
+      // 螢幕防休眠（Wake Lock API）
+      // ========================
+      let wakeLockSentinel = null;
+
+      function isAnyFullscreen() {
+        return Boolean(
+          document.fullscreenElement ||
+          document.webkitFullscreenElement ||
+          document.querySelector('.is-pseudo-fullscreen')
+        );
+      }
+
+      async function syncWakeLock() {
+        if (!('wakeLock' in navigator)) return;
+        const shouldHold = Boolean(timerInterval) || isAnyFullscreen();
+        if (shouldHold) {
+          if (!wakeLockSentinel && document.visibilityState === 'visible') {
+            try {
+              wakeLockSentinel = await navigator.wakeLock.request('screen');
+              wakeLockSentinel.addEventListener('release', () => {
+                wakeLockSentinel = null;
+              });
+            } catch (e) {
+              // 忽略瀏覽器權限或電量限制
+            }
+          }
+        } else if (wakeLockSentinel) {
+          try {
+            await wakeLockSentinel.release();
+          } catch (e) {
+            // 忽略
+          }
+          wakeLockSentinel = null;
+        }
+      }
+
+      // ========================
+      // 即時時鐘 + 大時鐘
+      // ========================
       let clockUse12h = safeGetStorage(CLOCK_12H_KEY) === 'true';
+      let lastBigDateText = '';
+      const clockEls = {
+        top: $('liveClock'),
+        time: $('bigClockTime'),
+        ampm: $('bigClockAmPm'),
+        date: $('bigClockDate')
+      };
 
       function updateAllClocks() {
         const now = new Date();
         const y = now.getFullYear();
-        const m = String(now.getMonth() + 1).padStart(2, '0');
-        const d = String(now.getDate()).padStart(2, '0');
+        const mNum = now.getMonth() + 1;
+        const dNum = now.getDate();
+        const m = String(mNum).padStart(2, '0');
+        const d = String(dNum).padStart(2, '0');
         const wd = WEEKDAYS_ZH[now.getDay()];
         const h24 = now.getHours();
         const mm = String(now.getMinutes()).padStart(2, '0');
         const ss = String(now.getSeconds()).padStart(2, '0');
 
-        const topEl = document.getElementById('liveClock');
-        if (topEl) {
-          topEl.textContent = `${y}/${m}/${d}（${wd}）${String(h24).padStart(2, '0')}:${mm}:${ss}`;
+        if (clockEls.top) {
+          clockEls.top.textContent = `${y}/${m}/${d}（${wd}）${String(h24).padStart(2, '0')}:${mm}:${ss}`;
         }
 
-        const bigTimeEl = document.getElementById('bigClockTime');
-        const bigAmPmEl = document.getElementById('bigClockAmPm');
-        const bigDateEl = document.getElementById('bigClockDate');
-        if (bigTimeEl && bigAmPmEl && bigDateEl) {
+        if (clockEls.time && clockEls.ampm && clockEls.date) {
           if (clockUse12h) {
             const isPm = h24 >= 12;
             const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
-            bigAmPmEl.style.display = 'block';
-            bigAmPmEl.textContent = isPm ? '下午 PM' : '上午 AM';
-            bigTimeEl.textContent = `${String(h12).padStart(2, '0')}:${mm}:${ss}`;
+            clockEls.ampm.style.display = 'block';
+            clockEls.ampm.textContent = isPm ? '下午 PM' : '上午 AM';
+            clockEls.time.textContent = `${String(h12).padStart(2, '0')}:${mm}:${ss}`;
           } else {
-            bigAmPmEl.style.display = 'none';
-            bigTimeEl.textContent = `${String(h24).padStart(2, '0')}:${mm}:${ss}`;
+            clockEls.ampm.style.display = 'none';
+            clockEls.time.textContent = `${String(h24).padStart(2, '0')}:${mm}:${ss}`;
           }
-          bigDateEl.textContent = `${y}年 ${parseInt(m, 10)}月 ${parseInt(d, 10)}日（星期${wd}）`;
+          const dateText = `${y}年 ${mNum}月 ${dNum}日（星期${wd}）`;
+          if (dateText !== lastBigDateText) {
+            lastBigDateText = dateText;
+            clockEls.date.textContent = dateText;
+          }
         }
       }
 
+      function scheduleClockTick() {
+        updateAllClocks();
+        const delay = 1000 - (Date.now() % 1000) + 15;
+        setTimeout(scheduleClockTick, delay);
+      }
+
       function applyClockFormatUI() {
-        document.getElementById('clock24Btn').classList.toggle('is-active', !clockUse12h);
-        document.getElementById('clock12Btn').classList.toggle('is-active', clockUse12h);
+        const btn24 = $('clock24Btn');
+        const btn12 = $('clock12Btn');
+        btn24.classList.toggle('is-active', !clockUse12h);
+        btn12.classList.toggle('is-active', clockUse12h);
+        btn24.setAttribute('aria-pressed', String(!clockUse12h));
+        btn12.setAttribute('aria-pressed', String(clockUse12h));
         updateAllClocks();
       }
 
-      document.getElementById('clock24Btn').addEventListener('click', () => {
+      $('clock24Btn').addEventListener('click', () => {
         clockUse12h = false;
         safeSetStorage(CLOCK_12H_KEY, 'false');
         applyClockFormatUI();
       });
 
-      document.getElementById('clock12Btn').addEventListener('click', () => {
+      $('clock12Btn').addEventListener('click', () => {
         clockUse12h = true;
         safeSetStorage(CLOCK_12H_KEY, 'true');
         applyClockFormatUI();
       });
 
+      // ========================
       // 分頁切換
+      // ========================
+      let activeTabKey = 'picker';
       const tabMap = {
         picker: { btn: 'tabPickerBtn', panel: 'panelPicker' },
         timer: { btn: 'tabTimerBtn', panel: 'panelTimer' },
@@ -1714,56 +1949,90 @@
       };
 
       function switchTab(tabKey) {
+        if (!tabMap[tabKey]) return;
+        activeTabKey = tabKey;
         Object.keys(tabMap).forEach((k) => {
           const active = k === tabKey;
-          document.getElementById(tabMap[k].btn).classList.toggle('is-active', active);
-          document.getElementById(tabMap[k].panel).classList.toggle('is-active', active);
+          const btn = $(tabMap[k].btn);
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-selected', String(active));
+          $(tabMap[k].panel).classList.toggle('is-active', active);
         });
         safeSetStorage(TOOL_TAB_KEY, tabKey);
+        if (tabKey === 'marquee') requestAnimationFrame(updateMarqueeDuration);
       }
 
-      document.getElementById('tabPickerBtn').addEventListener('click', () => switchTab('picker'));
-      document.getElementById('tabTimerBtn').addEventListener('click', () => switchTab('timer'));
-      document.getElementById('tabMarqueeBtn').addEventListener('click', () => switchTab('marquee'));
-      document.getElementById('tabClockBtn').addEventListener('click', () => switchTab('clock'));
+      $('tabPickerBtn').addEventListener('click', () => switchTab('picker'));
+      $('tabTimerBtn').addEventListener('click', () => switchTab('timer'));
+      $('tabMarqueeBtn').addEventListener('click', () => switchTab('marquee'));
+      $('tabClockBtn').addEventListener('click', () => switchTab('clock'));
 
-      // 全螢幕投影（同時支援原生 Fullscreen API 與 iOS/內嵌視窗的網頁全螢幕）
+      // ========================
+      // 全螢幕投影（原生 Fullscreen API + 行動裝置網頁全螢幕）
+      // ========================
+      function syncFullscreenBodyState() {
+        const active = isAnyFullscreen();
+        document.body.classList.toggle('is-fs-locked', active);
+        syncWakeLock();
+        if (marqueeReady) requestAnimationFrame(updateMarqueeDuration);
+      }
+
+      let hadNativeFullscreen = false;
+      let lastFsEnterAt = 0;
+
       function enterFullscreen(el) {
         el.classList.add('is-pseudo-fullscreen');
-        if (el.requestFullscreen && document.fullscreenEnabled !== false) {
-          el.requestFullscreen().catch(() => {
-            // 若遭 iframe 或 iOS 限制，維持 is-pseudo-fullscreen 滿版顯示
-          });
+        hadNativeFullscreen = false;
+        lastFsEnterAt = Date.now();
+        syncFullscreenBodyState();
+        const req = el.requestFullscreen || el.webkitRequestFullscreen;
+        if (req && document.fullscreenEnabled !== false) {
+          try {
+            const p = req.call(el);
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch (e) {
+            // 維持 is-pseudo-fullscreen 滿版顯示
+          }
         }
       }
 
       function exitFullscreen(el) {
+        hadNativeFullscreen = false;
         el.classList.remove('is-pseudo-fullscreen');
-        if (document.fullscreenElement) {
-          document.exitFullscreen().catch(() => {});
+        const exit = document.exitFullscreen || document.webkitExitFullscreen;
+        if ((document.fullscreenElement || document.webkitFullscreenElement) && exit) {
+          try {
+            const p = exit.call(document);
+            if (p && typeof p.catch === 'function') p.catch(() => {});
+          } catch (e) {
+            // 忽略
+          }
         }
+        syncFullscreenBodyState();
       }
 
       document.querySelectorAll('.fullscreen-exit-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          const target = document.getElementById(btn.dataset.exitFs);
+          const target = $(btn.dataset.exitFs);
           if (target) exitFullscreen(target);
         });
       });
 
-      document.addEventListener('fullscreenchange', () => {
-        if (!document.fullscreenElement) {
+      function onNativeFullscreenChange() {
+        const nativeEl = document.fullscreenElement || document.webkitFullscreenElement;
+        if (nativeEl) {
+          hadNativeFullscreen = true;
+        } else if (hadNativeFullscreen && Date.now() - lastFsEnterAt > 250) {
+          hadNativeFullscreen = false;
           document.querySelectorAll('.is-pseudo-fullscreen').forEach((el) => {
             el.classList.remove('is-pseudo-fullscreen');
           });
         }
-      });
+        syncFullscreenBodyState();
+      }
 
-      document.addEventListener('keydown', (e) => {
-        if (e.key === 'Escape') {
-          document.querySelectorAll('.is-pseudo-fullscreen').forEach((el) => exitFullscreen(el));
-        }
-      });
+      document.addEventListener('fullscreenchange', onNativeFullscreenChange);
+      document.addEventListener('webkitfullscreenchange', onNativeFullscreenChange);
 
       // ========================
       // 1. 選號器邏輯 + 3 種情境動畫
@@ -1771,10 +2040,19 @@
       let pickerMax = 30;
       let pickerSeatMode = 'continuous';
       let pickerRanges = [{ start: 1, end: 12 }, { start: 21, end: 31 }];
+      let selectedClassId = '';
       let loadedHomeworkClasses = [];
       let drawnHistory = [];
       let excludedSeats = new Set();
-      let isRolling = false;
+      let lastPickedNumbers = [];
+      let rollInterval = null;
+      let currentSceneTheme = '';
+
+      function clampInt(val, min, max, fallback) {
+        const n = parseInt(val, 10);
+        if (isNaN(n)) return fallback;
+        return Math.max(min, Math.min(max, n));
+      }
 
       function sanitizeRanges(ranges) {
         if (!Array.isArray(ranges)) return [];
@@ -1789,30 +2067,47 @@
         return list;
       }
 
+      function countClassSeats(cls) {
+        if (cls && cls.seatMode === 'ranges') {
+          const set = new Set();
+          sanitizeRanges(cls.seatRanges).forEach((r) => {
+            for (let n = r.start; n <= r.end; n++) set.add(n);
+          });
+          if (set.size > 0) return set.size;
+        }
+        return clampInt(cls && cls.studentCount, 1, 100, 30);
+      }
+
       function getPickerAllSeats() {
         if (pickerSeatMode === 'ranges') {
           const set = new Set();
           sanitizeRanges(pickerRanges).forEach((r) => {
             for (let n = r.start; n <= r.end; n++) set.add(n);
           });
-          const sorted = Array.from(set).sort((a, b) => a - b);
-          return sorted;
+          return Array.from(set).sort((a, b) => a - b);
         }
         const list = [];
         for (let s = 1; s <= pickerMax; s++) list.push(s);
         return list;
       }
 
+      function markCustomClassIfNeeded() {
+        if (loadedHomeworkClasses.length > 0) {
+          selectedClassId = '__custom__';
+          $('pickerClassSelect').value = '__custom__';
+        }
+      }
+
       function syncPickerSeatModeUI() {
         const isRanges = pickerSeatMode === 'ranges';
-        document.getElementById('pickerSeatModeSelect').value = pickerSeatMode;
-        document.getElementById('pickerMaxGroup').style.display = isRanges ? 'none' : 'inline-flex';
-        document.getElementById('pickerRangesBar').classList.toggle('is-open', isRanges);
+        $('pickerSeatModeSelect').value = pickerSeatMode;
+        $('pickerMaxGroup').style.display = isRanges ? 'none' : 'inline-flex';
+        $('pickerRangesBar').classList.toggle('is-open', isRanges);
         if (isRanges) renderPickerRangeRows();
       }
 
       function renderPickerRangeRows() {
-        const listEl = document.getElementById('pickerRangesList');
+        const listEl = $('pickerRangesList');
         listEl.innerHTML = '';
         pickerRanges.forEach((r, idx) => {
           const item = document.createElement('div');
@@ -1824,9 +2119,13 @@
           startInput.min = '1';
           startInput.max = '100';
           startInput.value = r.start;
+          startInput.setAttribute('aria-label', `第 ${idx + 1} 段起始座號`);
           startInput.addEventListener('change', () => {
-            pickerRanges[idx].start = parseInt(startInput.value, 10) || 1;
-            resetPickerState();
+            const val = clampInt(startInput.value, 1, 100, 1);
+            startInput.value = val;
+            pickerRanges[idx].start = val;
+            markCustomClassIfNeeded();
+            resetPickerState({ clearExcluded: false });
             updatePickerRangeTotal();
           });
 
@@ -1839,9 +2138,13 @@
           endInput.min = '1';
           endInput.max = '100';
           endInput.value = r.end;
+          endInput.setAttribute('aria-label', `第 ${idx + 1} 段結束座號`);
           endInput.addEventListener('change', () => {
-            pickerRanges[idx].end = parseInt(endInput.value, 10) || 1;
-            resetPickerState();
+            const val = clampInt(endInput.value, 1, 100, 1);
+            endInput.value = val;
+            pickerRanges[idx].end = val;
+            markCustomClassIfNeeded();
+            resetPickerState({ clearExcluded: false });
             updatePickerRangeTotal();
           });
 
@@ -1855,10 +2158,12 @@
             rmBtn.className = 'btn btn-sm';
             rmBtn.style.padding = '2px 6px';
             rmBtn.textContent = '×';
+            rmBtn.setAttribute('aria-label', `刪除此座號區段`);
             rmBtn.addEventListener('click', () => {
               pickerRanges.splice(idx, 1);
+              markCustomClassIfNeeded();
               renderPickerRangeRows();
-              resetPickerState();
+              resetPickerState({ clearExcluded: false });
             });
             item.appendChild(rmBtn);
           }
@@ -1869,26 +2174,22 @@
       }
 
       function updatePickerRangeTotal() {
-        const count = getPickerAllSeats().length;
-        document.getElementById('pickerRangeTotalLabel').textContent = `共 ${count} 人`;
+        $('pickerRangeTotalLabel').textContent = `共 ${getPickerAllSeats().length} 人`;
       }
 
       function getSceneSVG(theme) {
         if (theme === 'garapon') {
           return `
             <svg viewBox="0 0 140 140" aria-hidden="true">
-              <!-- 木架底座 -->
               <line x1="36" y1="124" x2="104" y2="124" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
               <line x1="48" y1="124" x2="58" y2="78" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
               <line x1="92" y1="124" x2="82" y2="78" stroke="currentColor" stroke-width="4" stroke-linecap="round"/>
-              <!-- 旋轉八角搖獎鼓 -->
               <g class="garapon-drum">
                 <polygon points="70,22 100,34 112,64 100,94 70,106 40,94 28,64 40,34" fill="#d97706" stroke="currentColor" stroke-width="3"/>
                 <circle cx="70" cy="64" r="10" fill="#fef3c7" stroke="currentColor" stroke-width="2.5"/>
                 <line x1="70" y1="64" x2="112" y2="64" stroke="currentColor" stroke-width="2.5"/>
                 <circle cx="114" cy="64" r="5" fill="#ef4444" stroke="currentColor" stroke-width="2"/>
               </g>
-              <!-- 掉出的彩球 -->
               <circle class="garapon-ball" cx="112" cy="114" r="11" fill="#ef4444" stroke="currentColor" stroke-width="2.5"/>
             </svg>
           `;
@@ -1896,9 +2197,7 @@
         if (theme === 'lotto') {
           return `
             <svg viewBox="0 0 140 140" aria-hidden="true">
-              <!-- 透明彩球機底座 -->
               <rect x="44" y="106" width="52" height="18" rx="4" fill="var(--active-bg)" stroke="currentColor" stroke-width="3"/>
-              <!-- 玻璃球體 -->
               <circle cx="70" cy="62" r="46" fill="none" stroke="currentColor" stroke-width="3"/>
               <circle class="lotto-ball-inner lotto-b1" cx="50" cy="82" r="9" fill="#ef4444" stroke="currentColor" stroke-width="2"/>
               <circle class="lotto-ball-inner lotto-b2" cx="88" cy="80" r="9" fill="#3b82f6" stroke="currentColor" stroke-width="2"/>
@@ -1910,12 +2209,9 @@
         return `
           <svg viewBox="0 0 140 140" aria-hidden="true">
             <g class="omikuji-tube">
-              <!-- 抽出的籤支 -->
               <rect class="omikuji-stick-main" x="65" y="18" width="10" height="58" rx="2" fill="#fde68a" stroke="#78350f" stroke-width="2"/>
-              <!-- 其他靜態籤 -->
               <rect x="52" y="34" width="7" height="32" rx="1.5" fill="#fef3c7" stroke="#78350f" stroke-width="1.5" transform="rotate(-8 55 50)"/>
               <rect x="81" y="34" width="7" height="32" rx="1.5" fill="#fef3c7" stroke="#78350f" stroke-width="1.5" transform="rotate(8 84 50)"/>
-              <!-- 籤筒本體 -->
               <path d="M44,54 L96,54 L90,124 L50,124 Z" fill="#b45309" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/>
               <ellipse cx="70" cy="54" rx="26" ry="7" fill="#78350f" stroke="currentColor" stroke-width="2.5"/>
               <rect x="58" y="72" width="24" height="32" rx="2" fill="#fef3c7" stroke="#78350f" stroke-width="1.5"/>
@@ -1926,59 +2222,122 @@
       }
 
       function renderAnimScene(state) {
-        const scene = document.getElementById('pickerAnimScene');
-        const theme = document.getElementById('pickerThemeSelect').value;
-        scene.className = 'anim-scene' + (state ? ' ' + state : '');
-        scene.innerHTML = getSceneSVG(theme);
+        const scene = $('pickerAnimScene');
+        const theme = $('pickerThemeSelect').value;
+        if (theme !== currentSceneTheme) {
+          currentSceneTheme = theme;
+          scene.innerHTML = getSceneSVG(theme);
+        }
+        scene.classList.toggle('is-animating', state === 'is-animating');
+        scene.classList.toggle('is-revealed', state === 'is-revealed');
       }
 
       function applyClassToPicker(cls) {
         if (!cls) return;
-        if (cls.seatMode === 'ranges' && sanitizeRanges(cls.seatRanges).length > 0) {
+        const cleanRanges = sanitizeRanges(cls.seatRanges);
+        if (cls.seatMode === 'ranges' && cleanRanges.length > 0) {
           pickerSeatMode = 'ranges';
-          pickerRanges = sanitizeRanges(cls.seatRanges).map((r) => ({ ...r }));
+          pickerRanges = cleanRanges.map((r) => ({ ...r }));
         } else {
           pickerSeatMode = 'continuous';
-          pickerMax = Math.max(1, Math.min(100, parseInt(cls.studentCount, 10) || 30));
-          document.getElementById('pickerMaxInput').value = pickerMax;
+          pickerMax = clampInt(cls.studentCount, 1, 100, 30);
+          $('pickerMaxInput').value = pickerMax;
         }
         syncPickerSeatModeUI();
       }
 
+      function restorePickerPrefs() {
+        const p = prefs.picker;
+        if (!p || typeof p !== 'object') return;
+        if (['garapon', 'lotto', 'omikuji'].includes(p.theme)) {
+          $('pickerThemeSelect').value = p.theme;
+        }
+        if (p.seatMode === 'ranges') pickerSeatMode = 'ranges';
+        pickerMax = clampInt(p.max, 1, 100, 30);
+        $('pickerMaxInput').value = pickerMax;
+        const cleanRanges = sanitizeRanges(p.ranges);
+        if (cleanRanges.length > 0) pickerRanges = cleanRanges;
+        $('pickerCountInput').value = clampInt(p.count, 1, 10, 1);
+        if (typeof p.noRepeat === 'boolean') $('pickerNoRepeatChk').checked = p.noRepeat;
+        if (typeof p.classId === 'string') selectedClassId = p.classId;
+        if (Array.isArray(p.excluded)) {
+          excludedSeats = new Set(p.excluded.map((n) => parseInt(n, 10)).filter((n) => !isNaN(n)));
+        }
+      }
+
+      function pruneExcludedSeats() {
+        const valid = new Set(getPickerAllSeats());
+        excludedSeats.forEach((s) => {
+          if (!valid.has(s)) excludedSeats.delete(s);
+        });
+      }
+
       function loadClassesForPicker() {
+        const syncHint = $('pickerSyncHint');
         const raw = safeGetStorage(HW_CLASSES_KEY);
-        if (!raw) return;
+        if (!raw) {
+          syncHint.style.display = 'block';
+          syncPickerSeatModeUI();
+          pruneExcludedSeats();
+          return;
+        }
         try {
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.classes) && parsed.classes.length > 0) {
             loadedHomeworkClasses = parsed.classes;
-            const group = document.getElementById('pickerClassGroup');
-            const select = document.getElementById('pickerClassSelect');
+            const group = $('pickerClassGroup');
+            const select = $('pickerClassSelect');
             group.style.display = 'inline-flex';
+            syncHint.style.display = 'none';
             select.innerHTML = '';
+
             parsed.classes.forEach((cls) => {
               const opt = document.createElement('option');
               opt.value = cls.id;
-              opt.textContent = `${cls.name}（${cls.studentCount || 30}人）`;
-              if (cls.id === parsed.activeClassId) {
-                opt.selected = true;
-                applyClassToPicker(cls);
-              }
+              opt.textContent = `${cls.name}（${countClassSeats(cls)}人）`;
               select.appendChild(opt);
             });
+            const customOpt = document.createElement('option');
+            customOpt.value = '__custom__';
+            customOpt.textContent = '手動設定';
+            select.appendChild(customOpt);
+
+            if (selectedClassId === '__custom__') {
+              select.value = '__custom__';
+              syncPickerSeatModeUI();
+            } else {
+              const target =
+                parsed.classes.find((c) => c.id === selectedClassId) ||
+                parsed.classes.find((c) => c.id === parsed.activeClassId) ||
+                parsed.classes[0];
+              selectedClassId = target.id;
+              select.value = target.id;
+              applyClassToPicker(target);
+            }
+
             select.addEventListener('change', () => {
-              const found = loadedHomeworkClasses.find((c) => c.id === select.value);
-              applyClassToPicker(found);
-              resetPickerState();
+              selectedClassId = select.value;
+              if (select.value !== '__custom__') {
+                const found = loadedHomeworkClasses.find((c) => c.id === select.value);
+                applyClassToPicker(found);
+                resetPickerState({ clearExcluded: true });
+              } else {
+                savePrefs();
+              }
             });
+            pruneExcludedSeats();
+            return;
           }
         } catch (e) {
-          // 忽略
+          // 忽略格式異常
         }
+        syncHint.style.display = 'block';
+        syncPickerSeatModeUI();
+        pruneExcludedSeats();
       }
 
       function getAvailableSeats() {
-        const noRepeat = document.getElementById('pickerNoRepeatChk').checked;
+        const noRepeat = $('pickerNoRepeatChk').checked;
         const drawnSet = new Set(drawnHistory);
         return getPickerAllSeats().filter((s) => {
           if (excludedSeats.has(s)) return false;
@@ -1987,17 +2346,22 @@
         });
       }
 
-      function renderPickerPool() {
-        const poolEl = document.getElementById('pickerPoolGrid');
-        const historyEl = document.getElementById('pickerHistoryList');
-        const statusEl = document.getElementById('pickerStatusText');
-        const drawnCountEl = document.getElementById('drawnCountLabel');
-
-        drawnCountEl.textContent = String(drawnHistory.length);
-        const drawnSet = new Set(drawnHistory);
+      function updatePickerStatus() {
         const available = getAvailableSeats();
         const allSeats = getPickerAllSeats();
-        statusEl.textContent = `可抽人數：${available.length} / ${allSeats.length} 人` + (excludedSeats.size > 0 ? `（已排除 ${excludedSeats.size} 人）` : '');
+        $('pickerStatusText').textContent =
+          `可抽人數：${available.length} / ${allSeats.length} 人` +
+          (excludedSeats.size > 0 ? `（已排除 ${excludedSeats.size} 人）` : '');
+      }
+
+      function renderPickerPool() {
+        const poolEl = $('pickerPoolGrid');
+        const historyEl = $('pickerHistoryList');
+
+        $('drawnCountLabel').textContent = String(drawnHistory.length);
+        const drawnSet = new Set(drawnHistory);
+        const allSeats = getPickerAllSeats();
+        updatePickerStatus();
 
         historyEl.innerHTML = '';
         if (drawnHistory.length === 0) {
@@ -2006,138 +2370,215 @@
           empty.textContent = '尚無抽籤紀錄';
           historyEl.appendChild(empty);
         } else {
+          const frag = document.createDocumentFragment();
           drawnHistory.forEach((num) => {
             const pill = document.createElement('span');
             pill.className = 'history-pill';
             pill.textContent = `${num} 號`;
-            historyEl.appendChild(pill);
+            frag.appendChild(pill);
           });
+          historyEl.appendChild(frag);
         }
 
-        poolEl.innerHTML = '';
+        const poolFrag = document.createDocumentFragment();
         allSeats.forEach((s) => {
           const btn = document.createElement('button');
           btn.type = 'button';
+          btn.dataset.seat = String(s);
+          const isExcluded = excludedSeats.has(s);
           btn.className = 'pool-seat-btn' +
-            (excludedSeats.has(s) ? ' is-excluded' : '') +
+            (isExcluded ? ' is-excluded' : '') +
             (drawnSet.has(s) ? ' is-drawn' : '');
           btn.textContent = String(s);
-          btn.title = excludedSeats.has(s) ? '點擊恢復參與抽籤' : '點擊暫時排除此座號';
-          btn.addEventListener('click', () => {
-            if (excludedSeats.has(s)) excludedSeats.delete(s);
-            else excludedSeats.add(s);
-            renderPickerPool();
-          });
-          poolEl.appendChild(btn);
+          btn.title = isExcluded ? '點擊恢復參與抽籤' : '點擊暫時排除此座號';
+          poolFrag.appendChild(btn);
         });
+        poolEl.innerHTML = '';
+        poolEl.appendChild(poolFrag);
       }
 
-      function resetPickerState() {
+      $('pickerPoolGrid').addEventListener('click', (e) => {
+        const btn = e.target.closest('.pool-seat-btn');
+        if (!btn) return;
+        const seat = parseInt(btn.dataset.seat, 10);
+        if (isNaN(seat)) return;
+        const nowExcluded = !excludedSeats.has(seat);
+        if (nowExcluded) excludedSeats.add(seat);
+        else excludedSeats.delete(seat);
+        btn.classList.toggle('is-excluded', nowExcluded);
+        btn.title = nowExcluded ? '點擊恢復參與抽籤' : '點擊暫時排除此座號';
+        updatePickerStatus();
+        savePrefs();
+      });
+
+      function stopRolling() {
+        if (rollInterval) {
+          clearInterval(rollInterval);
+          rollInterval = null;
+        }
+        $('drawBtn').disabled = false;
+      }
+
+      function resetPickerState({ clearExcluded = true } = {}) {
+        stopRolling();
         drawnHistory = [];
-        excludedSeats.clear();
-        document.getElementById('pickerResultWrap').innerHTML = '<span class="picker-placeholder">點擊「開始抽籤」抽出座號</span>';
+        lastPickedNumbers = [];
+        if (clearExcluded) excludedSeats.clear();
+        else pruneExcludedSeats();
+        $('pickerResultWrap').innerHTML = '<span class="picker-placeholder">點擊「開始抽籤」抽出座號</span>';
         renderAnimScene('');
         renderPickerPool();
+        savePrefs();
       }
 
-      function renderDrawnBadges(numbers) {
-        const theme = document.getElementById('pickerThemeSelect').value;
-        const wrap = document.getElementById('pickerResultWrap');
-        wrap.innerHTML = '';
-        numbers.forEach((num) => {
-          const badge = document.createElement('div');
-          let extraClass = '';
-          if (theme === 'lotto') extraClass = ' is-lotto-ball';
-          else if (theme === 'omikuji') extraClass = ' is-omikuji-stick';
-          badge.className = 'picker-number-badge' + extraClass;
-          badge.textContent = theme === 'omikuji' ? `${num}號` : String(num);
-          wrap.appendChild(badge);
-        });
+      function setBadgeContent(badge, num, theme) {
+        if (theme === 'omikuji') {
+          let numSpan = badge.firstElementChild;
+          if (!numSpan) {
+            badge.innerHTML = '<span class="omikuji-num"></span><span class="omikuji-unit">號</span>';
+            numSpan = badge.firstElementChild;
+          }
+          numSpan.textContent = String(num);
+        } else {
+          badge.textContent = String(num);
+        }
       }
 
-      document.getElementById('pickerThemeSelect').addEventListener('change', () => {
-        renderAnimScene('');
-      });
+      function renderDrawnBadges(numbers, reuse = false) {
+        const theme = $('pickerThemeSelect').value;
+        const wrap = $('pickerResultWrap');
+        const extraClass = theme === 'lotto' ? ' is-lotto-ball' : (theme === 'omikuji' ? ' is-omikuji-stick' : '');
+        const badgeClass = 'picker-number-badge' + extraClass;
 
-      document.getElementById('pickerSeatModeSelect').addEventListener('change', (e) => {
-        pickerSeatMode = e.target.value === 'ranges' ? 'ranges' : 'continuous';
-        syncPickerSeatModeUI();
-        resetPickerState();
-      });
-
-      document.getElementById('addPickerRangeBtn').addEventListener('click', () => {
-        pickerRanges.push({ start: 1, end: 1 });
-        renderPickerRangeRows();
-        resetPickerState();
-      });
-
-      document.getElementById('pickerMaxInput').addEventListener('change', (e) => {
-        const val = parseInt(e.target.value, 10);
-        pickerMax = isNaN(val) ? 30 : Math.max(1, Math.min(100, val));
-        e.target.value = pickerMax;
-        resetPickerState();
-      });
-
-      document.getElementById('pickerNoRepeatChk').addEventListener('change', renderPickerPool);
-      document.getElementById('resetPickerBtn').addEventListener('click', resetPickerState);
-      document.getElementById('fullscreenPickerBtn').addEventListener('click', () => {
-        enterFullscreen(document.getElementById('pickerStage'));
-      });
-
-      document.getElementById('drawBtn').addEventListener('click', () => {
-        if (isRolling) return;
-        const available = getAvailableSeats();
-        if (available.length === 0) {
-          document.getElementById('pickerStatusText').textContent = '所有可抽座號皆已抽出，請點擊「重置紀錄」重新開始。';
+        if (reuse && wrap.children.length === numbers.length && wrap.dataset.theme === theme) {
+          numbers.forEach((num, i) => setBadgeContent(wrap.children[i], num, theme));
           return;
         }
-        const wantCount = Math.max(1, Math.min(10, parseInt(document.getElementById('pickerCountInput').value, 10) || 1));
+
+        wrap.dataset.theme = theme;
+        const frag = document.createDocumentFragment();
+        numbers.forEach((num) => {
+          const badge = document.createElement('div');
+          badge.className = badgeClass;
+          setBadgeContent(badge, num, theme);
+          frag.appendChild(badge);
+        });
+        wrap.innerHTML = '';
+        wrap.appendChild(frag);
+      }
+
+      $('pickerThemeSelect').addEventListener('change', () => {
+        renderAnimScene(lastPickedNumbers.length > 0 ? 'is-revealed' : '');
+        if (lastPickedNumbers.length > 0) renderDrawnBadges(lastPickedNumbers);
+        savePrefs();
+      });
+
+      $('pickerSeatModeSelect').addEventListener('change', (e) => {
+        pickerSeatMode = e.target.value === 'ranges' ? 'ranges' : 'continuous';
+        markCustomClassIfNeeded();
+        syncPickerSeatModeUI();
+        resetPickerState({ clearExcluded: false });
+      });
+
+      $('addPickerRangeBtn').addEventListener('click', () => {
+        pickerRanges.push({ start: 1, end: 1 });
+        markCustomClassIfNeeded();
+        renderPickerRangeRows();
+        resetPickerState({ clearExcluded: false });
+      });
+
+      $('pickerMaxInput').addEventListener('change', (e) => {
+        pickerMax = clampInt(e.target.value, 1, 100, 30);
+        e.target.value = pickerMax;
+        markCustomClassIfNeeded();
+        resetPickerState({ clearExcluded: false });
+      });
+
+      $('pickerCountInput').addEventListener('change', (e) => {
+        e.target.value = clampInt(e.target.value, 1, 10, 1);
+        savePrefs();
+      });
+
+      $('pickerNoRepeatChk').addEventListener('change', () => {
+        updatePickerStatus();
+        savePrefs();
+      });
+
+      $('resetPickerBtn').addEventListener('click', () => resetPickerState({ clearExcluded: true }));
+      $('fullscreenPickerBtn').addEventListener('click', () => enterFullscreen($('pickerStage')));
+
+      function triggerDraw() {
+        if (rollInterval) return;
+        const available = getAvailableSeats();
+        if (available.length === 0) {
+          $('pickerStatusText').textContent = '所有可抽座號皆已抽出，請點擊「重置紀錄」重新開始。';
+          return;
+        }
+        const wantCount = clampInt($('pickerCountInput').value, 1, 10, 1);
+        $('pickerCountInput').value = wantCount;
         const pickCount = Math.min(wantCount, available.length);
 
-        isRolling = true;
+        $('drawBtn').disabled = true;
         renderAnimScene('is-animating');
         let ticks = 0;
         const maxTicks = 14;
-        const interval = setInterval(() => {
+        rollInterval = setInterval(() => {
           ticks++;
           const preview = [];
           for (let i = 0; i < pickCount; i++) {
             preview.push(available[Math.floor(Math.random() * available.length)]);
           }
-          renderDrawnBadges(preview);
+          renderDrawnBadges(preview, true);
           if (ticks >= maxTicks) {
-            clearInterval(interval);
+            stopRolling();
             const poolCopy = [...available];
             const picked = [];
             for (let i = 0; i < pickCount; i++) {
               const rIdx = Math.floor(Math.random() * poolCopy.length);
               picked.push(poolCopy.splice(rIdx, 1)[0]);
             }
+            lastPickedNumbers = picked;
             renderAnimScene('is-revealed');
             renderDrawnBadges(picked);
             drawnHistory.push(...picked);
-            isRolling = false;
             renderPickerPool();
           }
         }, 65);
-      });
+      }
+
+      $('drawBtn').addEventListener('click', triggerDraw);
 
       // ========================
-      // 2. 計時器邏輯 + 多種音效
+      // 2. 計時器邏輯（時間戳校準 + 共用 AudioContext）
       // ========================
+      const MAX_TIMER_SEC = 180 * 60;
       let timerMode = 'countdown';
       let totalSeconds = 300;
       let remainingSeconds = 300;
       let stopwatchSeconds = 0;
       let timerInterval = null;
+      let countdownEndMs = 0;
+      let stopwatchBaseMs = 0;
+      let audioCtx = null;
+
+      function getAudioContext() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!audioCtx || audioCtx.state === 'closed') {
+          audioCtx = new AudioCtx();
+        }
+        if (audioCtx.state === 'suspended') {
+          audioCtx.resume().catch(() => {});
+        }
+        return audioCtx;
+      }
 
       function playSelectedSound() {
-        const type = document.getElementById('timerSoundTypeSelect').value;
+        const type = $('timerSoundTypeSelect').value;
         if (type === 'none') return;
         try {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (!AudioCtx) return;
-          const ctx = new AudioCtx();
+          const ctx = getAudioContext();
+          if (!ctx) return;
 
           const playTone = (freq, startOffset, duration, wave = 'sine', vol = 0.2) => {
             const osc = ctx.createOscillator();
@@ -2177,7 +2618,11 @@
         }
       }
 
-      document.getElementById('testSoundBtn').addEventListener('click', playSelectedSound);
+      if (prefs.timer && ['chime', 'schoolbell', 'marimba', 'arcade', 'none'].includes(prefs.timer.soundType)) {
+        $('timerSoundTypeSelect').value = prefs.timer.soundType;
+      }
+      $('timerSoundTypeSelect').addEventListener('change', savePrefs);
+      $('testSoundBtn').addEventListener('click', playSelectedSound);
 
       function formatMMSS(sec) {
         const s = Math.max(0, Math.floor(sec));
@@ -2186,64 +2631,85 @@
         return `${String(m).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
       }
 
-      function renderTimerUI() {
-        const displayEl = document.getElementById('timerDisplay');
-        const fillEl = document.getElementById('timerProgressFill');
-        const trackEl = document.getElementById('timerProgressTrack');
-        const btnEl = document.getElementById('timerStartPauseBtn');
-        const hintEl = document.getElementById('timerHintText');
+      const timerEls = {
+        display: $('timerDisplay'),
+        fill: $('timerProgressFill'),
+        track: $('timerProgressTrack'),
+        btn: $('timerStartPauseBtn'),
+        hint: $('timerHintText')
+      };
 
+      function renderTimerUI() {
         if (timerMode === 'countdown') {
-          trackEl.style.display = 'block';
-          displayEl.textContent = formatMMSS(remainingSeconds);
-          displayEl.classList.toggle('is-warning', remainingSeconds <= 10 && remainingSeconds > 0);
+          timerEls.track.style.display = 'block';
+          timerEls.display.textContent = formatMMSS(remainingSeconds);
+          timerEls.display.classList.toggle('is-warning', remainingSeconds <= 10 && remainingSeconds > 0);
           const pct = totalSeconds > 0 ? (remainingSeconds / totalSeconds) * 100 : 0;
-          fillEl.style.width = `${Math.max(0, Math.min(100, pct))}%`;
-          hintEl.textContent = remainingSeconds === 0 ? '時間到！' : (timerInterval ? '倒數進行中…' : '準備就緒');
+          timerEls.fill.style.width = `${Math.max(0, Math.min(100, pct))}%`;
+          timerEls.hint.textContent = remainingSeconds === 0 ? '時間到！' : (timerInterval ? '倒數進行中…' : '準備就緒');
         } else {
-          trackEl.style.display = 'none';
-          displayEl.classList.remove('is-warning');
-          displayEl.textContent = formatMMSS(stopwatchSeconds);
-          hintEl.textContent = timerInterval ? '正計時進行中…' : '正計時待機';
+          timerEls.track.style.display = 'none';
+          timerEls.display.classList.remove('is-warning');
+          timerEls.display.textContent = formatMMSS(stopwatchSeconds);
+          timerEls.hint.textContent = timerInterval ? '正計時進行中…' : '正計時待機';
         }
-        btnEl.textContent = timerInterval ? '暫停' : '開始';
+        timerEls.btn.textContent = timerInterval ? '暫停' : '開始';
       }
 
       function stopTimerInterval() {
         if (timerInterval) {
           clearInterval(timerInterval);
           timerInterval = null;
+          syncWakeLock();
+        }
+      }
+
+      function syncTimerFromClock() {
+        if (!timerInterval) return;
+        const now = Date.now();
+        if (timerMode === 'countdown') {
+          const nextSec = Math.max(0, Math.ceil((countdownEndMs - now) / 1000));
+          if (nextSec !== remainingSeconds) {
+            remainingSeconds = nextSec;
+            if (remainingSeconds === 0) {
+              stopTimerInterval();
+              playSelectedSound();
+            }
+            renderTimerUI();
+          }
+        } else {
+          const nextSec = Math.max(0, Math.floor((now - stopwatchBaseMs) / 1000));
+          if (nextSec !== stopwatchSeconds) {
+            stopwatchSeconds = nextSec;
+            renderTimerUI();
+          }
         }
       }
 
       function setCountdownSeconds(sec) {
         stopTimerInterval();
-        totalSeconds = Math.max(1, sec);
+        totalSeconds = Math.max(1, Math.min(MAX_TIMER_SEC, sec));
         remainingSeconds = totalSeconds;
-        document.getElementById('customMinInput').value = Math.floor(totalSeconds / 60);
-        document.getElementById('customSecInput').value = totalSeconds % 60;
+        $('customMinInput').value = Math.floor(totalSeconds / 60);
+        $('customSecInput').value = totalSeconds % 60;
         renderTimerUI();
       }
 
-      document.getElementById('modeCountdownBtn').addEventListener('click', () => {
+      function setTimerMode(mode) {
         stopTimerInterval();
-        timerMode = 'countdown';
-        document.getElementById('modeCountdownBtn').classList.add('is-active');
-        document.getElementById('modeStopwatchBtn').classList.remove('is-active');
-        document.getElementById('timerCountdownConfig').style.display = 'flex';
-        document.getElementById('timerStage').classList.remove('is-stopwatch-mode');
+        timerMode = mode;
+        const isCountdown = mode === 'countdown';
+        $('modeCountdownBtn').classList.toggle('is-active', isCountdown);
+        $('modeStopwatchBtn').classList.toggle('is-active', !isCountdown);
+        $('modeCountdownBtn').setAttribute('aria-pressed', String(isCountdown));
+        $('modeStopwatchBtn').setAttribute('aria-pressed', String(!isCountdown));
+        $('timerCountdownConfig').style.display = isCountdown ? 'flex' : 'none';
+        $('timerStage').classList.toggle('is-stopwatch-mode', !isCountdown);
         renderTimerUI();
-      });
+      }
 
-      document.getElementById('modeStopwatchBtn').addEventListener('click', () => {
-        stopTimerInterval();
-        timerMode = 'stopwatch';
-        document.getElementById('modeStopwatchBtn').classList.add('is-active');
-        document.getElementById('modeCountdownBtn').classList.remove('is-active');
-        document.getElementById('timerCountdownConfig').style.display = 'none';
-        document.getElementById('timerStage').classList.add('is-stopwatch-mode');
-        renderTimerUI();
-      });
+      $('modeCountdownBtn').addEventListener('click', () => setTimerMode('countdown'));
+      $('modeStopwatchBtn').addEventListener('click', () => setTimerMode('stopwatch'));
 
       document.querySelectorAll('.timer-preset-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
@@ -2251,71 +2717,87 @@
         });
       });
 
-      document.getElementById('applyCustomTimerBtn').addEventListener('click', () => {
-        const m = Math.max(0, parseInt(document.getElementById('customMinInput').value, 10) || 0);
-        const s = Math.max(0, Math.min(59, parseInt(document.getElementById('customSecInput').value, 10) || 0));
-        const total = m * 60 + s;
+      $('applyCustomTimerBtn').addEventListener('click', () => {
+        const m = clampInt($('customMinInput').value, 0, 180, 0);
+        const s = clampInt($('customSecInput').value, 0, 59, 0);
+        const total = Math.min(MAX_TIMER_SEC, m * 60 + s);
         if (total > 0) setCountdownSeconds(total);
+        else {
+          $('customMinInput').value = Math.floor(totalSeconds / 60);
+          $('customSecInput').value = totalSeconds % 60;
+        }
       });
-
 
       document.querySelectorAll('.timer-fs-adjust-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
           if (timerMode !== 'countdown') return;
           const delta = parseInt(btn.dataset.delta, 10) || 0;
-          const maxSec = 180 * 60;
-          const nextSec = Math.max(0, Math.min(maxSec, remainingSeconds + delta));
-          remainingSeconds = nextSec;
-          if (!timerInterval) {
-            totalSeconds = Math.max(1, nextSec);
-            document.getElementById('customMinInput').value = Math.floor(totalSeconds / 60);
-            document.getElementById('customSecInput').value = totalSeconds % 60;
-          } else if (nextSec > totalSeconds) {
-            totalSeconds = nextSec;
+
+          if (timerInterval) {
+            const now = Date.now();
+            countdownEndMs = Math.max(now, Math.min(now + MAX_TIMER_SEC * 1000, countdownEndMs + delta * 1000));
+            const nextSec = Math.max(0, Math.ceil((countdownEndMs - now) / 1000));
+            remainingSeconds = nextSec;
+            if (nextSec > totalSeconds) totalSeconds = nextSec;
+            if (nextSec === 0) {
+              stopTimerInterval();
+              playSelectedSound();
+            }
+          } else {
+            const nextSec = Math.max(0, Math.min(MAX_TIMER_SEC, remainingSeconds + delta));
+            remainingSeconds = nextSec;
+            if (nextSec > 0) {
+              totalSeconds = nextSec;
+              $('customMinInput').value = Math.floor(nextSec / 60);
+              $('customSecInput').value = nextSec % 60;
+            } else {
+              $('customMinInput').value = 0;
+              $('customSecInput').value = 0;
+            }
           }
           renderTimerUI();
         });
       });
 
-      document.getElementById('timerStartPauseBtn').addEventListener('click', () => {
+      function toggleTimerStartPause() {
         if (timerInterval) {
+          syncTimerFromClock();
           stopTimerInterval();
           renderTimerUI();
           return;
         }
-        if (timerMode === 'countdown' && remainingSeconds <= 0) {
-          remainingSeconds = totalSeconds;
+        if (timerMode === 'countdown') {
+          getAudioContext();
+          if (remainingSeconds <= 0) remainingSeconds = totalSeconds;
+          countdownEndMs = Date.now() + remainingSeconds * 1000;
+        } else {
+          stopwatchBaseMs = Date.now() - stopwatchSeconds * 1000;
         }
-        timerInterval = setInterval(() => {
-          if (timerMode === 'countdown') {
-            if (remainingSeconds > 0) {
-              remainingSeconds--;
-              if (remainingSeconds === 0) {
-                stopTimerInterval();
-                playSelectedSound();
-              }
-            }
-          } else {
-            stopwatchSeconds++;
-          }
-          renderTimerUI();
-        }, 1000);
+        timerInterval = setInterval(syncTimerFromClock, 200);
+        syncWakeLock();
         renderTimerUI();
-      });
+      }
 
-      document.getElementById('timerResetBtn').addEventListener('click', () => {
+      $('timerStartPauseBtn').addEventListener('click', toggleTimerStartPause);
+
+      $('timerResetBtn').addEventListener('click', () => {
         stopTimerInterval();
         if (timerMode === 'countdown') remainingSeconds = totalSeconds;
         else stopwatchSeconds = 0;
         renderTimerUI();
       });
 
-      document.getElementById('fullscreenTimerBtn').addEventListener('click', () => {
-        enterFullscreen(document.getElementById('timerStage'));
+      $('fullscreenTimerBtn').addEventListener('click', () => enterFullscreen($('timerStage')));
+
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') {
+          syncTimerFromClock();
+          syncWakeLock();
+        }
       });
 
       // ========================
-      // 3. 公告跑馬燈（選色 + 霓虹燈）
+      // 3. 公告跑馬燈（等速捲動 + 選色 + 霓虹燈）
       // ========================
       const MARQUEE_COLORS = [
         { name: '預設', value: 'default', swatch: 'var(--text)' },
@@ -2327,101 +2809,175 @@
         { name: '藍色', value: '#3b82f6', swatch: '#3b82f6' },
         { name: '紫色', value: '#c084fc', swatch: '#c084fc' }
       ];
+      const MARQUEE_SCALES = { '2.25rem': 0.65, '3.5rem': 1, '5rem': 1.43 };
+      const MARQUEE_SPEED_PX = { '22s': 85, '14s': 145, '8s': 230 };
       let selectedMarqueeColor = 'default';
 
-      function renderMarqueeColorDots() {
-        const box = document.getElementById('marqueeColorDots');
+      function initMarqueeColorDots() {
+        const box = $('marqueeColorDots');
         box.innerHTML = '';
         MARQUEE_COLORS.forEach((c) => {
           const btn = document.createElement('button');
           btn.type = 'button';
-          btn.className = 'marquee-color-btn' + (selectedMarqueeColor === c.value ? ' is-selected' : '');
+          btn.className = 'marquee-color-btn';
+          btn.dataset.color = c.value;
           btn.style.backgroundColor = c.swatch;
           btn.title = c.name;
           btn.setAttribute('aria-label', c.name);
           btn.addEventListener('click', () => {
             selectedMarqueeColor = c.value;
-            renderMarqueeColorDots();
+            updateMarqueeColorDotsUI();
             syncMarquee();
           });
           box.appendChild(btn);
         });
+        updateMarqueeColorDotsUI();
+      }
+
+      function updateMarqueeColorDotsUI() {
+        $('marqueeColorDots').querySelectorAll('.marquee-color-btn').forEach((btn) => {
+          const selected = btn.dataset.color === selectedMarqueeColor;
+          btn.classList.toggle('is-selected', selected);
+          btn.setAttribute('aria-pressed', String(selected));
+        });
+      }
+
+      function updateMarqueeDuration() {
+        const stage = $('marqueeStage');
+        const track = $('marqueeTrack');
+        if ($('marqueeStaticChk').checked) return;
+        const speedKey = $('marqueeSpeedSelect').value;
+        const stageWidth = stage.clientWidth;
+        if (!stageWidth) {
+          track.style.animationDuration = speedKey;
+          return;
+        }
+        const basePxPerSec = MARQUEE_SPEED_PX[speedKey] || 145;
+        const pxPerSec = basePxPerSec * Math.max(1, stageWidth / 900);
+        const totalDistance = Math.max(stageWidth, track.scrollWidth);
+        const seconds = Math.max(3, Math.round((totalDistance / pxPerSec) * 10) / 10);
+        track.style.animationDuration = `${seconds}s`;
+      }
+
+      function restoreMarqueePrefs() {
+        const m = prefs.marquee;
+        if (!m || typeof m !== 'object') return;
+        if (MARQUEE_SCALES[m.size]) $('marqueeSizeSelect').value = m.size;
+        if (MARQUEE_SPEED_PX[m.speed]) $('marqueeSpeedSelect').value = m.speed;
+        if (typeof m.isStatic === 'boolean') $('marqueeStaticChk').checked = m.isStatic;
+        if (typeof m.isNeon === 'boolean') $('marqueeNeonChk').checked = m.isNeon;
+        if (MARQUEE_COLORS.some((c) => c.value === m.color)) selectedMarqueeColor = m.color;
       }
 
       function syncMarquee() {
-        const input = document.getElementById('marqueeInput');
-        const track = document.getElementById('marqueeTrack');
-        const stage = document.getElementById('marqueeStage');
-        const size = document.getElementById('marqueeSizeSelect').value;
-        const speed = document.getElementById('marqueeSpeedSelect').value;
-        const isStatic = document.getElementById('marqueeStaticChk').checked;
-        const isNeon = document.getElementById('marqueeNeonChk').checked;
+        const input = $('marqueeInput');
+        const track = $('marqueeTrack');
+        const stage = $('marqueeStage');
+        const pauseBtn = $('marqueePauseBtn');
+        const sizeKey = $('marqueeSizeSelect').value;
+        const isStatic = $('marqueeStaticChk').checked;
+        const isNeon = $('marqueeNeonChk').checked;
 
-        const text = input.value.trim() || '（請輸入公告內容）';
-        track.textContent = text;
-        track.style.fontSize = size;
-        track.style.animationDuration = speed;
-
+        track.textContent = input.value.trim() || '（請輸入公告內容）';
+        stage.style.setProperty('--marquee-scale', String(MARQUEE_SCALES[sizeKey] || 1));
         stage.classList.toggle('is-static', isStatic);
         stage.classList.toggle('is-neon-bg', isNeon);
+
+        pauseBtn.disabled = isStatic;
+        if (isStatic && stage.classList.contains('is-paused')) {
+          stage.classList.remove('is-paused');
+          pauseBtn.textContent = '暫停捲動';
+        }
 
         const activeColor = selectedMarqueeColor === 'default'
           ? (isNeon ? '#38bdf8' : 'var(--text)')
           : selectedMarqueeColor;
 
         track.style.color = activeColor;
-        if (isNeon) {
-          track.style.textShadow = `0 0 6px #ffffff, 0 0 14px ${activeColor}, 0 0 28px ${activeColor}, 0 0 46px ${activeColor}`;
-        } else {
-          track.style.textShadow = 'none';
-        }
+        track.style.textShadow = isNeon
+          ? `0 0 6px #ffffff, 0 0 14px ${activeColor}, 0 0 28px ${activeColor}, 0 0 46px ${activeColor}`
+          : 'none';
 
+        updateMarqueeDuration();
         safeSetStorage(MARQUEE_TEXT_KEY, input.value);
+        savePrefs();
       }
 
       const savedMarquee = safeGetStorage(MARQUEE_TEXT_KEY);
-      if (savedMarquee !== null) {
-        document.getElementById('marqueeInput').value = savedMarquee;
+      if (savedMarquee !== null) $('marqueeInput').value = savedMarquee;
+
+      $('marqueeInput').addEventListener('input', syncMarquee);
+      $('marqueeSizeSelect').addEventListener('change', syncMarquee);
+      $('marqueeSpeedSelect').addEventListener('change', syncMarquee);
+      $('marqueeStaticChk').addEventListener('change', syncMarquee);
+      $('marqueeNeonChk').addEventListener('change', syncMarquee);
+
+      function toggleMarqueePause() {
+        if ($('marqueeStaticChk').checked) return;
+        const paused = $('marqueeStage').classList.toggle('is-paused');
+        $('marqueePauseBtn').textContent = paused ? '繼續捲動' : '暫停捲動';
       }
 
-      document.getElementById('marqueeInput').addEventListener('input', syncMarquee);
-      document.getElementById('marqueeSizeSelect').addEventListener('change', syncMarquee);
-      document.getElementById('marqueeSpeedSelect').addEventListener('change', syncMarquee);
-      document.getElementById('marqueeStaticChk').addEventListener('change', syncMarquee);
-      document.getElementById('marqueeNeonChk').addEventListener('change', syncMarquee);
-
-      document.getElementById('marqueePauseBtn').addEventListener('click', (e) => {
-        const paused = document.getElementById('marqueeStage').classList.toggle('is-paused');
-        e.target.textContent = paused ? '繼續捲動' : '暫停捲動';
-      });
+      $('marqueePauseBtn').addEventListener('click', toggleMarqueePause);
 
       document.querySelectorAll('.marquee-preset-btn').forEach((btn) => {
         btn.addEventListener('click', () => {
-          document.getElementById('marqueeInput').value = btn.dataset.text || '';
+          $('marqueeInput').value = btn.dataset.text || '';
           syncMarquee();
         });
       });
 
-      document.getElementById('fullscreenMarqueeBtn').addEventListener('click', () => {
-        enterFullscreen(document.getElementById('marqueeStage'));
+      $('fullscreenMarqueeBtn').addEventListener('click', () => enterFullscreen($('marqueeStage')));
+      window.addEventListener('resize', () => {
+        if (activeTabKey === 'marquee' || isAnyFullscreen()) updateMarqueeDuration();
       });
 
       // ========================
-      // 4. 大時鐘全螢幕按鈕
+      // 4. 大時鐘全螢幕按鈕 + 鍵盤快捷鍵
       // ========================
-      document.getElementById('fullscreenClockBtn').addEventListener('click', () => {
-        enterFullscreen(document.getElementById('clockStage'));
+      $('fullscreenClockBtn').addEventListener('click', () => enterFullscreen($('clockStage')));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') {
+          const fsTargets = document.querySelectorAll('.is-pseudo-fullscreen');
+          if (fsTargets.length > 0) {
+            fsTargets.forEach((el) => exitFullscreen(el));
+          } else {
+            closeThemeMenu();
+          }
+          return;
+        }
+
+        if (e.code === 'Space' && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {
+          const tag = document.activeElement && document.activeElement.tagName;
+          if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'A') return;
+          if (activeTabKey === 'timer') {
+            e.preventDefault();
+            toggleTimerStartPause();
+          } else if (activeTabKey === 'picker') {
+            e.preventDefault();
+            triggerDraw();
+          } else if (activeTabKey === 'marquee' && !$('marqueeStaticChk').checked) {
+            e.preventDefault();
+            toggleMarqueePause();
+          }
+        }
       });
 
+      // ========================
       // 初始化
-      initTheme();
+      // ========================
+      restorePickerPrefs();
+      restoreMarqueePrefs();
+      initMarqueeColorDots();
+      applyTheme(safeGetStorage(THEME_KEY) || 'light');
       applyClockFormatUI();
-      setInterval(updateAllClocks, 1000);
+      scheduleClockTick();
       loadClassesForPicker();
       renderAnimScene('');
       renderPickerPool();
       renderTimerUI();
-      renderMarqueeColorDots();
+      marqueeReady = true;
       syncMarquee();
 
       const savedTab = safeGetStorage(TOOL_TAB_KEY);
@@ -2431,15 +2987,54 @@
     })();
   </script>
   <script>
-    if ('serviceWorker' in navigator) {
-      let swRefreshing = false;
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      let waitingWorker = null;
+      let userRequestedReload = false;
+      const updateBar = document.getElementById('swUpdateBar');
+      const reloadBtn = document.getElementById('swReloadBtn');
+      const dismissBtn = document.getElementById('swDismissBtn');
+
+      function showUpdatePrompt(worker) {
+        if (!worker || !updateBar) return;
+        waitingWorker = worker;
+        updateBar.classList.add('is-visible');
+      }
+
+      if (reloadBtn) {
+        reloadBtn.addEventListener('click', () => {
+          if (!waitingWorker) return;
+          userRequestedReload = true;
+          waitingWorker.postMessage('SKIP_WAITING');
+        });
+      }
+
+      if (dismissBtn) {
+        dismissBtn.addEventListener('click', () => {
+          if (updateBar) updateBar.classList.remove('is-visible');
+        });
+      }
+
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        if (swRefreshing) return;
-        swRefreshing = true;
-        window.location.reload();
+        if (userRequestedReload) {
+          userRequestedReload = false;
+          window.location.reload();
+        }
       });
+
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').then((reg) => {
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            showUpdatePrompt(reg.waiting);
+          }
+          reg.addEventListener('updatefound', () => {
+            const newWorker = reg.installing;
+            if (!newWorker) return;
+            newWorker.addEventListener('statechange', () => {
+              if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+                showUpdatePrompt(newWorker);
+              }
+            });
+          });
           reg.update();
         }).catch(() => {});
       });
