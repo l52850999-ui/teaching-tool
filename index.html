@@ -1509,8 +1509,6 @@
           </div>
         </div>
 
-        <p id="pickerSyncHint" class="sync-hint" style="display: none;">提示：尚未偵測到「作業繳交登記表」的班級名單（需在同一個瀏覽器且非無痕模式下開啟才可自動帶入）。目前設定會自動記憶於本瀏覽器。</p>
-
         <div id="pickerRangesBar" class="picker-ranges-bar" aria-label="分段座號設定">
           <span class="field-label">座號範圍：</span>
           <div id="pickerRangesList" class="control-row" style="gap: 8px;"></div>
@@ -2401,10 +2399,8 @@
       }
 
       function loadClassesForPicker() {
-        const syncHint = $('pickerSyncHint');
         const raw = safeGetStorage(HW_CLASSES_KEY);
         if (!raw) {
-          syncHint.style.display = 'block';
           syncPickerSeatModeUI();
           pruneExcludedSeats();
           return;
@@ -2416,7 +2412,6 @@
             const group = $('pickerClassGroup');
             const select = $('pickerClassSelect');
             group.style.display = 'inline-flex';
-            syncHint.style.display = 'none';
             select.innerHTML = '';
 
             parsed.classes.forEach((cls) => {
@@ -2459,7 +2454,6 @@
         } catch (e) {
           // 忽略格式異常
         }
-        syncHint.style.display = 'block';
         syncPickerSeatModeUI();
         pruneExcludedSeats();
       }
