@@ -466,6 +466,11 @@
       font-size: min(17.5vw, 34vh);
     }
 
+    .bigclock-stage:is(.is-pseudo-fullscreen, :fullscreen) .bigclock-analog {
+      width: min(62vmin, 540px);
+      height: min(62vmin, 540px);
+    }
+
     .bigclock-stage:is(.is-pseudo-fullscreen, :fullscreen) .bigclock-date {
       font-size: clamp(1.25rem, 4vmin, 2.75rem);
     }
@@ -902,6 +907,21 @@
       user-select: none;
     }
 
+    .bigclock-analog {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: clamp(220px, 42vw, 320px);
+      height: clamp(220px, 42vw, 320px);
+      user-select: none;
+    }
+
+    .bigclock-analog svg {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
     .bigclock-date {
       font-size: clamp(1.125rem, 2.5vw, 1.75rem);
       font-weight: 600;
@@ -1194,6 +1214,10 @@
         right: 12px;
         bottom: 56px;
         justify-content: space-between;
+      }
+      .bigclock-analog {
+        width: min(74vw, 270px);
+        height: min(74vw, 270px);
       }
     }
 
@@ -1651,7 +1675,11 @@
         <div class="card-header">
           <h2 class="card-title">教室大時鐘</h2>
           <div class="control-row">
-            <div class="tool-tabs" role="group" aria-label="時制切換">
+            <div class="tool-tabs" role="group" aria-label="時鐘樣式">
+              <button type="button" id="clockDigitalBtn" class="tool-tab-btn is-active" aria-pressed="true">數字時鐘</button>
+              <button type="button" id="clockAnalogBtn" class="tool-tab-btn" aria-pressed="false">傳統時鐘</button>
+            </div>
+            <div id="clockFormatGroup" class="tool-tabs" role="group" aria-label="時制切換">
               <button type="button" id="clock24Btn" class="tool-tab-btn is-active" aria-pressed="true">24 時制</button>
               <button type="button" id="clock12Btn" class="tool-tab-btn" aria-pressed="false">12 時制</button>
             </div>
@@ -1663,6 +1691,17 @@
           <button type="button" class="btn btn-sm fullscreen-exit-btn" data-exit-fs="clockStage">退出全螢幕</button>
           <div id="bigClockAmPm" class="bigclock-ampm" style="display: none;"></div>
           <div id="bigClockTime" class="bigclock-time">00:00:00</div>
+          <div id="bigClockAnalog" class="bigclock-analog" aria-label="傳統圓形指針時鐘">
+            <svg viewBox="0 0 320 320" role="img" aria-label="指針時鐘錶面">
+              <circle cx="160" cy="160" r="148" fill="var(--surface)" stroke="var(--line)" stroke-width="4" />
+              <g id="analogClockMarks"></g>
+              <line id="clockHourHand" x1="160" y1="168" x2="160" y2="86" stroke="var(--text)" stroke-width="8" stroke-linecap="round" />
+              <line id="clockMinHand" x1="160" y1="172" x2="160" y2="48" stroke="var(--text)" stroke-width="5.2" stroke-linecap="round" />
+              <line id="clockSecHand" x1="160" y1="184" x2="160" y2="34" stroke="var(--red)" stroke-width="2.4" stroke-linecap="round" />
+              <circle cx="160" cy="160" r="7.5" fill="var(--text)" />
+              <circle cx="160" cy="160" r="3.2" fill="var(--red)" />
+            </svg>
+          </div>
           <div id="bigClockDate" class="bigclock-date"></div>
         </div>
       </div>
@@ -1747,6 +1786,9 @@
             isStatic: $('marqueeStaticChk').checked,
             isNeon: $('marqueeNeonChk').checked,
             color: selectedMarqueeColor
+          },
+          clock: {
+            style: clockStyle
           }
         }));
       }
@@ -1863,16 +1905,62 @@
       }
 
       // ========================
-      // 即時時鐘 + 大時鐘
+      // 即時時鐘 + 大時鐘（數字／傳統指針）
       // ========================
       let clockUse12h = safeGetStorage(CLOCK_12H_KEY) === 'true';
+      let clockStyle = (prefs.clock && prefs.clock.style === 'analog') ? 'analog' : 'digital';
       let lastBigDateText = '';
       const clockEls = {
         top: $('liveClock'),
         time: $('bigClockTime'),
+        analog: $('bigClockAnalog'),
         ampm: $('bigClockAmPm'),
-        date: $('bigClockDate')
+        date: $('bigClockDate'),
+        hourHand: $('clockHourHand'),
+        minHand: $('clockMinHand'),
+        secHand: $('clockSecHand')
       };
+
+      (function buildAnalogClockDial() {
+        const marksGroup = $('analogClockMarks');
+        if (!marksGroup) return;
+        const svgNS = 'http://www.w3.org/2000/svg';
+        const frag = document.createDocumentFragment();
+
+        for (let i = 0; i < 60; i++) {
+          const isHour = i % 5 === 0;
+          const rad = (i * 6 * Math.PI) / 180;
+          const sin = Math.sin(rad);
+          const cos = Math.cos(rad);
+          const rOut = 140;
+          const rIn = isHour ? 124 : 132;
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', (160 + rIn * sin).toFixed(2));
+          line.setAttribute('y1', (160 - rIn * cos).toFixed(2));
+          line.setAttribute('x2', (160 + rOut * sin).toFixed(2));
+          line.setAttribute('y2', (160 - rOut * cos).toFixed(2));
+          line.setAttribute('stroke', isHour ? 'var(--text)' : 'var(--muted)');
+          line.setAttribute('stroke-width', isHour ? '3.6' : '1.6');
+          line.setAttribute('stroke-linecap', 'round');
+          frag.appendChild(line);
+
+          if (isHour) {
+            const num = i === 0 ? 12 : i / 5;
+            const rText = 104;
+            const text = document.createElementNS(svgNS, 'text');
+            text.setAttribute('x', (160 + rText * sin).toFixed(2));
+            text.setAttribute('y', (160 - rText * cos).toFixed(2));
+            text.setAttribute('text-anchor', 'middle');
+            text.setAttribute('dominant-baseline', 'central');
+            text.setAttribute('fill', 'var(--text)');
+            text.setAttribute('font-size', '24');
+            text.setAttribute('font-weight', '700');
+            text.textContent = String(num);
+            frag.appendChild(text);
+          }
+        }
+        marksGroup.appendChild(frag);
+      })();
 
       function updateAllClocks() {
         const now = new Date();
@@ -1883,16 +1971,31 @@
         const d = String(dNum).padStart(2, '0');
         const wd = WEEKDAYS_ZH[now.getDay()];
         const h24 = now.getHours();
-        const mm = String(now.getMinutes()).padStart(2, '0');
-        const ss = String(now.getSeconds()).padStart(2, '0');
+        const minNum = now.getMinutes();
+        const secNum = now.getSeconds();
+        const mm = String(minNum).padStart(2, '0');
+        const ss = String(secNum).padStart(2, '0');
 
         if (clockEls.top) {
           clockEls.top.textContent = `${y}/${m}/${d}（${wd}）${String(h24).padStart(2, '0')}:${mm}:${ss}`;
         }
 
         if (clockEls.time && clockEls.ampm && clockEls.date) {
-          if (clockUse12h) {
-            const isPm = h24 >= 12;
+          const isPm = h24 >= 12;
+          const isAnalog = clockStyle === 'analog';
+
+          if (isAnalog) {
+            clockEls.ampm.style.display = 'block';
+            clockEls.ampm.textContent = isPm ? '下午 PM' : '上午 AM';
+            if (clockEls.hourHand && clockEls.minHand && clockEls.secHand) {
+              const secDeg = secNum * 6;
+              const minDeg = minNum * 6 + secNum * 0.1;
+              const hourDeg = (h24 % 12) * 30 + minNum * 0.5 + secNum / 120;
+              clockEls.hourHand.setAttribute('transform', `rotate(${hourDeg.toFixed(2)} 160 160)`);
+              clockEls.minHand.setAttribute('transform', `rotate(${minDeg.toFixed(2)} 160 160)`);
+              clockEls.secHand.setAttribute('transform', `rotate(${secDeg} 160 160)`);
+            }
+          } else if (clockUse12h) {
             const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
             clockEls.ampm.style.display = 'block';
             clockEls.ampm.textContent = isPm ? '下午 PM' : '上午 AM';
@@ -1901,6 +2004,7 @@
             clockEls.ampm.style.display = 'none';
             clockEls.time.textContent = `${String(h24).padStart(2, '0')}:${mm}:${ss}`;
           }
+
           const dateText = `${y}年 ${mNum}月 ${dNum}日（星期${wd}）`;
           if (dateText !== lastBigDateText) {
             lastBigDateText = dateText;
@@ -1916,6 +2020,18 @@
       }
 
       function applyClockFormatUI() {
+        const isAnalog = clockStyle === 'analog';
+        const btnDigital = $('clockDigitalBtn');
+        const btnAnalog = $('clockAnalogBtn');
+        btnDigital.classList.toggle('is-active', !isAnalog);
+        btnAnalog.classList.toggle('is-active', isAnalog);
+        btnDigital.setAttribute('aria-pressed', String(!isAnalog));
+        btnAnalog.setAttribute('aria-pressed', String(isAnalog));
+
+        $('clockFormatGroup').style.display = isAnalog ? 'none' : 'inline-flex';
+        clockEls.time.style.display = isAnalog ? 'none' : 'block';
+        clockEls.analog.style.display = isAnalog ? 'flex' : 'none';
+
         const btn24 = $('clock24Btn');
         const btn12 = $('clock12Btn');
         btn24.classList.toggle('is-active', !clockUse12h);
@@ -1924,6 +2040,18 @@
         btn12.setAttribute('aria-pressed', String(clockUse12h));
         updateAllClocks();
       }
+
+      $('clockDigitalBtn').addEventListener('click', () => {
+        clockStyle = 'digital';
+        applyClockFormatUI();
+        savePrefs();
+      });
+
+      $('clockAnalogBtn').addEventListener('click', () => {
+        clockStyle = 'analog';
+        applyClockFormatUI();
+        savePrefs();
+      });
 
       $('clock24Btn').addEventListener('click', () => {
         clockUse12h = false;
